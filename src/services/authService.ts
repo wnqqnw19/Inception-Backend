@@ -8,13 +8,21 @@ export class AuthService {
    * @returns User object.
    */
 
-  static async loginOrRegisterUser(walletAddress: string) {
+  static async loginOrRegisterUser(
+    name: string,
+    email: string,
+    idToken: string,
+    profileImage: string,
+    verifierId: string,
+    walletAddress: string
+  ) {
     try {
       const user = await prisma.user.upsert({
         where: { walletAddress },
         create: {
-          walletAddress,
-          idToken: "default-token",
+          username: name,
+          walletAddress: walletAddress,
+          idToken: idToken,
         },
         update: {},
       });
