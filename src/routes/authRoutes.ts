@@ -1,28 +1,33 @@
 import { ethers } from "ethers";
 import { Router, Request, Response } from "express";
 const jwt = require("jsonwebtoken");
-// import { AuthService } from "@/services/authService";
+import { AuthService } from "../services/authService";
+
 const router = Router();
 
 const JWT_SECRET = "your_jwt_secret";
 const nonces: Record<string, string> = {};
 
-router.get("/", async (req: Request, res: Response): Promise<void> => {
-  res.status(200).send("success");
-});
-
 // Login or Register user
-router.post("/", async (req: Request, res: Response): Promise<void> => {
-  const { walletAddress } = req.body;
-  console.log(walletAddress);
+router.post("/login", async (req: Request, res: Response): Promise<void> => {
+  console.log(req.body);
+  const { name, email, idToken, profileImage, verifierId, walletAddress } =
+    req.body;
 
   if (!walletAddress) {
     res.status(400).json({ error: "Wallet address is required" });
   }
 
   try {
-    // const user = await AuthService.loginOrRegisterUser(walletAddress);
-    // res.status(200).json(user);
+    const user = await AuthService.loginOrRegisterUser(
+      name,
+      email,
+      idToken,
+      profileImage,
+      verifierId,
+      walletAddress
+    );
+    res.status(200).json(user);
   } catch (error) {
     console.error("Login/Register Error:", error);
     res.status(500).json({ error: "An error occurred during login/register" });
@@ -47,7 +52,6 @@ router.post(
 router.post(
   "/verify-signature",
   async (req: Request, res: Response): Promise<void> => {
-    console.log("request signature")
     const { walletAddress, signature } = req.body;
 
     if (!walletAddress || !signature) {
