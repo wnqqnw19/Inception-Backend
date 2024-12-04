@@ -28,14 +28,14 @@ model User {
 }
 
 model BirthDate {
-  id          Int @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   month       String
   day         String
   year        String
 }
 
 model Address {
-  id          Int @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   street      String
   street2     String?
   city        String
