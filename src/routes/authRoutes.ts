@@ -80,4 +80,18 @@ router.post(
   }
 );
 
+// User Sign Up
+
+router.post("/signup", async (req: Request, res: Response): Promise<void> => {
+  console.log("-------------- Sign up --------------");
+  console.log(req.body);
+
+  try {
+    const user = await AuthService.createUser(req.body);
+    res.status(201).json({ success: true, data: user });
+  } catch (error: any) {
+    console.error(error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 export default router;
