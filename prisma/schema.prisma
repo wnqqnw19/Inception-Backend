@@ -27,6 +27,13 @@ model User {
   updatedAt     DateTime @updatedAt
 }
 
+model BirthDate {
+  id          Int @default(autoincrement())
+  month       String
+  day         String
+  year        String
+}
+
 model UserListItem {
   id          Int      @id @default(autoincrement())
   age         Int
