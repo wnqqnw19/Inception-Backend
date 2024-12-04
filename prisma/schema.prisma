@@ -9,7 +9,6 @@ datasource db {
 
 model User {
   id            Int      @id @default(autoincrement())
-  idToken       String   @unique
   username      String?
   firstName     String
   middleName    String?
@@ -17,8 +16,8 @@ model User {
   birthDateId   Int     
   birthDate     BirthDate @relation(fields: [birthDateId], references: [id], map: "User_BirthDate_fkey")
   gender        String
-  addressId     Int      // Foreign key for Address
-  address       Address   @relation(fields: [addressId], references: [id], map: "User_Address_fkey")
+  addressId     Int?      // Foreign key for Address
+  address       Address?   @relation(fields: [addressId], references: [id], map: "User_Address_fkey")
   email         String   @unique
   phone         String
   role          String

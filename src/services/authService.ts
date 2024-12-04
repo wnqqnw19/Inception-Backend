@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+const bcrypt = require("bcrypt");
 
 export class AuthService {
   /**
@@ -17,16 +18,16 @@ export class AuthService {
     walletAddress: string
   ) {
     try {
-      const user = await prisma.user.upsert({
-        where: { walletAddress },
-        create: {
-          username: name,
-          walletAddress: walletAddress,
-          idToken: idToken,
-        },
-        update: {},
-      });
-      return user;
+      // const user = await prisma.user.upsert({
+      //   where: { walletAddress },
+      //   create: {
+      //     username: name,
+      //     walletAddress: walletAddress,
+      //     idToken: idToken,
+      //   },
+      //   update: {},
+      // });
+      // return user;
     } catch (error) {
       console.error("Error during login/register:", error);
       throw new Error("Failed to log in or register user");
@@ -43,6 +44,87 @@ export class AuthService {
     } catch (error) {
       console.log("Error Fetching user by wallet address:", error);
       throw new Error("Failed to fetch user");
+    }
+  }
+
+  static async createUser(data: any) {
+    try {
+      const {
+        firstName,
+        middleName,
+        lastName,
+        birthDate,
+        gender,
+        address,
+        email,
+        phone,
+        role,
+        password,
+        socials,
+        walletAddress,
+      } = data;
+
+      const existingUser = await prisma.user.findUnique({
+        where: {
+          email: email,
+        },
+      });
+
+      if (existingUser) {
+        throw new Error("User already exists with this email.");
+      }
+
+      // Hash the password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Create user with nested relations
+      const newUser = await prisma.user.create({
+        data: {
+          firstName,
+          middleName: middleName || null,
+          lastName,
+          gender,
+          email,
+          phone,
+          role,
+          password: hashedPassword,
+          walletAddress: walletAddress || null,
+          birthDate: {
+            create: {
+              month: birthDate.month,
+              day: birthDate.day,
+              year: birthDate.year,
+            },
+          },
+          address: {
+            create: {
+              street: address.street,
+              street2: address.street2 || null,
+              city: address.city,
+              state: address.state,
+              zip: address.zip,
+              country: address.country,
+            },
+          },
+          socials: socials
+            ? {
+                create: {
+                  twitter: socials.twitter || "",
+                  tiktok: socials.tiktok || "",
+                  instagram: socials.instagram || "",
+                  facebook: socials.facebook || "",
+                  youtube: socials.youtube || "",
+                  linkedin: socials.linkedin || "",
+                  snapchat: socials.snapchat || "",
+                },
+              }
+            : undefined,
+        },
+      });
+
+      return newUser;
+    } catch (error) {
+      console.log("Error:", error);
     }
   }
 }
