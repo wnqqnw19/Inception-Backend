@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma";
 
 export class AuctionService {
   static async RegisterUserListItems(
-    age: number,
+    age: string,
     location: string,
     profession: string,
     talent: string,
@@ -11,7 +11,7 @@ export class AuctionService {
     try {
       const userListItem = await prisma.userListItem.create({
         data: {
-          age: age,
+          age: Number(age),
           location: location,
           profession: profession,
           talent: talent,

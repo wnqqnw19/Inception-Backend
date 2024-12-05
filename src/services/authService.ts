@@ -49,10 +49,16 @@ export const signin = async (email: string, password: string) => {
 
   if (!isPasswordValid) throw new Error("Invalid Credentials");
 
+  const { role } = user;
+
+  if (!["Creator", "Buyer"].includes(role)) {
+    throw new Error("Unauthorized role!");
+  }
+
   const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
     expiresIn: "1h",
   });
-  return { token, user };
+  return { token, user, role };
 };
 
 export const signup = async (data: {

@@ -14,7 +14,7 @@ router.post("/list-items", async (req, res): Promise<void> => {
 
   try {
     const userListItem = AuctionService.RegisterUserListItems(
-      age,
+      age.toString(),
       location,
       profession,
       talent,

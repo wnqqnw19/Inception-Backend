@@ -24,3 +24,8 @@ export const signUpController = async (req: Request, res: Response) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+export const logoutController = async (req: Request, res: Response) => {
+  res.clearCookie("token");
+  res.status(200).json({ message: "Logged out successfully" });
+};
