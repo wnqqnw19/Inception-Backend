@@ -1,7 +1,7 @@
 import { ethers } from "ethers";
 import { Router, Request, Response } from "express";
-import { singInController } from "../controllers/authController";
-import { validateSignIn } from "../middleware/authMiddleware";
+import { signUpController, signInController, logoutController } from "../controllers/authController";
+import { validateSignIn, validateSignUp } from "../middleware/authMiddleware";
 const jwt = require("jsonwebtoken");
 
 const router = Router();
@@ -81,17 +81,12 @@ const nonces: Record<string, string> = {};
 //   }
 // );
 
-// // User Sign Up
-// router.post("/signup", async (req: Request, res: Response): Promise<void> => {
-//   try {
-//     const user = await AuthService.createUser(req.body);
-//     res.status(201).json({ success: true, data: user });
-//   } catch (error: any) {
-//     console.error(error);
-//     res.status(500).json({ success: false, message: error.message });
-//   }
-// });
 
-router.post("/signin", validateSignIn, singInController);
+
+router.post("/signin", validateSignIn, signInController);
+
+router.post("/signup", signUpController)
+
+router.post("/logout", logoutController)
 
 export default router;

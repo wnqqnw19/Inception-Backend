@@ -50,13 +50,13 @@ model Address {
 
 model Socials {
   id         Int    @id @default(autoincrement())
-  twitter    String
-  tiktok     String
-  instagram  String
-  facebook   String
-  youtube    String
-  linkedin   String
-  snapchat   String
+  twitter    String?
+  tiktok     String?
+  instagram  String?
+  facebook   String?
+  youtube    String?
+  linkedin   String?
+  snapchat   String?
   user       User[]
 }
 
