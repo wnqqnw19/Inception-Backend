@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
 import { Router, Request, Response } from "express";
-import { singInController } from "../controllers/authController";
+import { signUpController, signInController } from "../controllers/authController";
 import { validateSignIn } from "../middleware/authMiddleware";
 const jwt = require("jsonwebtoken");
 
@@ -92,6 +92,8 @@ const nonces: Record<string, string> = {};
 //   }
 // });
 
-router.post("/signin", validateSignIn, singInController);
+router.post("/signin", validateSignIn, signInController);
+
+router.post("/signup", signUpController)
 
 export default router;
