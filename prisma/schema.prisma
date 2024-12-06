@@ -9,33 +9,26 @@ datasource db {
 
 model User {
   id            Int      @id @default(autoincrement())
+  idToken       String?  @unique
+  name          String?
+  email         String?   @unique
+  walletAddress String?  @unique
+  profileImage  String?
+  verifierId    String?
   username      String?
-  firstName     String
+  firstName     String?
   middleName    String?
-  lastName      String
-  birthDateId   Int     
-  birthDate     BirthDate @relation(fields: [birthDateId], references: [id], map: "User_BirthDate_fkey")
-  gender        String
-  addressId     Int?      // Foreign key for Address
+  lastName      String?
+  addressId     Int?      
   address       Address?   @relation(fields: [addressId], references: [id], map: "User_Address_fkey")
-  email         String   @unique
-  phone         String
-  role          String
-  password      String
+  phone         String?
+  role          String?
   socialsId     Int?    
   socials       Socials?  @relation(fields: [socialsId], references: [id], map: "User_Socials_fkey")
-  walletAddress String?  @unique
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
 
-model BirthDate {
-  id          Int    @id @default(autoincrement())
-  month       String
-  day         String
-  year        String
-  user        User[]
-}
 
 model Address {
   id          Int    @id @default(autoincrement())
@@ -62,10 +55,10 @@ model Socials {
 
 model UserListItem {
   id          Int      @id @default(autoincrement())
-  age         Int
-  location    String
-  profession  String
-  talent      String
-  auctionItem String
+  age         Int?
+  location    String?
+  profession  String?
+  talent      String?
+  auctionItem String?
   createdAt   DateTime @default(now())
 }
