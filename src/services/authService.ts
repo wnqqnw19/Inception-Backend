@@ -34,6 +34,7 @@ export const loginWithWallet = async (data: {
   verifierId: string;
   walletAddress: string;
 }) => {
+  console.log(data);
   try {
     const { name, idToken, email, profileImage, verifierId, walletAddress } =
       data;
@@ -65,58 +66,50 @@ export const loginWithWallet = async (data: {
     throw new Error("Failed to log in or register user");
   }
 };
-
-export const registerUserInfo = async (data: {
-  firstName: string;
-  middleName: string;
-  lastName: string;
-  address: {
-    street: string;
-    street2?: string;
-    city: string;
-    state: string;
-    zip: string;
-    country: string;
-  };
-  email: string;
-  phone: string;
-  role: string;
-}) => {
+export const registerUserInfo = async (
+  data: any,
+) => {
   try {
-    console.log(data);
-    
-    const existingUser = await prisma.user.findUnique({
-      where: { email: data.email },
+    // Check for existing user by email or wallet address
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: data.email },
+          { walletAddress: data.walletAddress || undefined },
+        ],
+      },
     });
+
     if (!existingUser) {
-      throw new Error("User provided with email does not exist.");
+      throw new Error("User does not exist.");
     }
+
+    // Update user information
     const updatedUser = await prisma.user.update({
       where: { id: existingUser.id },
       data: {
-        firstName: data.firstName,
-        middleName: data.middleName || null,
-        lastName: data.lastName,
-        phone: data.phone,
-        role: data.role,
+        firstName: data.formData.firstName,
+        middleName: data.formData.middleName || null,
+        lastName: data.formData.lastName,
+        phone: data.formData.phone,
+        role: data.formData.role,
         address: {
           create: {
-            street: data.address.street,
-            street2: data.address.street2 || null,
-            city: data.address.city,
-            state: data.address.state,
-            zip: data.address.zip,
-            country: data.address.country,
+            street: data.formData.address.street,
+            street2: data.formData.address.street2 || null,
+            city: data.formData.address.city,
+            state: data.formData.address.state,
+            zip: data.formData.address.zip,
+            country: data.formData.address.country,
           },
         },
       },
     });
 
-    console.log(updatedUser);
     return updatedUser;
   } catch (error: any) {
-    console.error("Error updating user information:", error);
-    throw new Error("Failed to update user information.");
+    console.error("Error updating user information:", error.message);
+    throw new Error(error.message || "Failed to update user information.");
   }
 };
 

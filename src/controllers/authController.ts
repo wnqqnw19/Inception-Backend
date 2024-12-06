@@ -37,13 +37,11 @@ export const loginWithWalletController = async (
   req: Request,
   res: Response
 ) => {
-  // const { name, email, idToken, profileImage, verifierId, walletAddress } =
-  //   req.body;
-
-  console.log("loging with wallet");
 
   const data = req.body;
 
+  console.log(data)
+  
   const { walletAddress } = req.body;
 
   if (!walletAddress) {
