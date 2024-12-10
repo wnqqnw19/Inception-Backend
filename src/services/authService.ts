@@ -34,7 +34,6 @@ export const loginWithWallet = async (data: {
   verifierId: string;
   walletAddress: string;
 }) => {
-  console.log(data);
   try {
     const { name, idToken, email, profileImage, verifierId, walletAddress } =
       data;
@@ -46,8 +45,25 @@ export const loginWithWallet = async (data: {
       where: { walletAddress },
     });
 
+    const userRole = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { idToken: idToken || undefined },
+          { walletAddress: walletAddress || undefined },
+        ],
+      },
+      select: {
+        role: true,
+      },
+    });
+
     if (existingUser || existingWalletUser)
-      throw new Error("User already exists");
+      return {
+        message: "User already exists",
+        isExistingUser: true,
+        role: userRole?.role,
+      };
+    // throw new Error("User already exists");
 
     const newUser = await prisma.user.create({
       data: {
@@ -66,9 +82,7 @@ export const loginWithWallet = async (data: {
     throw new Error("Failed to log in or register user");
   }
 };
-export const registerUserInfo = async (
-  data: any,
-) => {
+export const registerUserInfo = async (data: any) => {
   try {
     // Check for existing user by email or wallet address
     const existingUser = await prisma.user.findFirst({
