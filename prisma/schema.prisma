@@ -29,7 +29,6 @@ model User {
   updatedAt     DateTime @updatedAt
 }
 
-
 model Address {
   id          Int    @id @default(autoincrement())
   street      String
@@ -62,3 +61,53 @@ model UserListItem {
   auctionItem String?
   createdAt   DateTime @default(now())
 }
+
+model Asset {
+  id                  Int       @id @default(autoincrement())
+  title               String
+  exclusive           Json
+  transferrable       Json
+  license             Json
+  term                Json
+  copyright           Json
+  royalty             Json
+  groupId             Int
+  group               Group?    @relation(fields: [groupId], references: [id], map: "Asset_Group_fkey")
+  auctionId           Int
+  auction             Auction?  @relation(fields: [auctionId], references: [id], map: "Asset_Auction_fkey")
+}
+
+model Group {
+  id        Int      @id @default(autoincrement())
+  price     String
+  wallets   Wallet[] @relation("GroupWallet")
+  assets    Asset[]
+}
+
+model Wallet {
+  id          Int     @id @default(autoincrement())
+  address     String
+  percentage  String
+  groupId     Int
+  group       Group   @relation("GroupWallet", fields: [groupId], references: [id])
+}
+
+model Auction {
+  id                   Int              @id @default(autoincrement())
+  start_date           String
+  start_time           String
+  timezone             String
+  live_duration        Int
+  bidding_duration     BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
+  biddingDurationId    Int
+  assets               Asset[]
+}
+
+model BiddingDuration {
+  id                  Int     @id @default(autoincrement())
+  value               Int
+  unit                String
+  auction             Auction[]
+}
+
+

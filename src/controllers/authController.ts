@@ -37,12 +37,12 @@ export const loginWithWalletController = async (
   req: Request,
   res: Response
 ) => {
-
   const data = req.body;
+  console.log(req.body);
 
-  console.log(data)
-  
   const { walletAddress } = req.body;
+
+  console.log("wallet address:", walletAddress);
 
   if (!walletAddress) {
     res.status(400).json({ error: "Wallet address is required" });
@@ -60,6 +60,7 @@ export const loginWithWalletController = async (
 
 export const requestNonceController = async (req: Request, res: Response) => {
   const { walletAddress } = req.body;
+  console.log("walletAddress with Request Nonce Controller:", walletAddress);
 
   if (!walletAddress) {
     res.status(400).send("Wallet address is required");
@@ -75,6 +76,8 @@ export const verifySignatureController = async (
   res: Response
 ) => {
   const { walletAddress, signature } = req.body;
+
+  console.log("Wallet Address and Signature:", { walletAddress, signature });
 
   if (!walletAddress || !signature) {
     res.status(400).send("Wallet address and Signature are required");
