@@ -57,13 +57,14 @@ export const loginWithWallet = async (data: {
       },
     });
 
+    console.log("Role:", userRole);
+
     if (existingUser || existingWalletUser)
       return {
         message: "User already exists",
         isExistingUser: true,
         role: userRole?.role,
       };
-    // throw new Error("User already exists");
 
     const newUser = await prisma.user.create({
       data: {
@@ -76,7 +77,12 @@ export const loginWithWallet = async (data: {
       },
     });
 
-    return { message: "User registered successfully", user: newUser };
+    console.log("User registered successfully.");
+    return {
+      message: "User registered successfully",
+      user: newUser,
+      isLoggedIn: true,
+    };
   } catch (error) {
     console.error("Error during login/register:", error);
     throw new Error("Failed to log in or register user");
