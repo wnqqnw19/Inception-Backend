@@ -85,7 +85,7 @@ model Asset {
 
 model Group {
   id        Int      @id @default(autoincrement())
-  priceType      String                           
+  priceType String
   price     String
   wallets   Wallet[] @relation("GroupWallet")
   assets    Asset[]
@@ -94,11 +94,13 @@ model Group {
 }
 
 model Wallet {
-  id         Int    @id @default(autoincrement())
+  id         Int     @id @default(autoincrement())
   address    String
   percentage String
   groupId    Int
-  group      Group  @relation("GroupWallet", fields: [groupId], references: [id])
+  group      Group   @relation("GroupWallet", fields: [groupId], references: [id])
+  auctionId  Int
+  auction    Auction @relation(fields: [auctionId], references: [id], map: "Wallet_Auction_fkey")
 }
 
 model Auction {
@@ -116,6 +118,7 @@ model Auction {
   reminders         Reminder[]
   assets            Asset[]
   groups            Group[]
+  wallet            Wallet[]
 }
 
 model Reminder {
