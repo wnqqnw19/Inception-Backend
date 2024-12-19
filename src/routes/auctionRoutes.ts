@@ -1,8 +1,25 @@
 import { AuctionService } from "../services/auctionService";
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
-
+import { Group } from '@prisma/client';
+import { Asset } from '@prisma/client';
 const router = Router();
+
+type newGroup = {
+    groupId: number,
+    price: string,
+    asset: { id: number }[]
+}
+type Data = {
+
+    auctionId: number,
+    live_duration: number,
+    bidding_duration: {
+      value: number,
+      unit: string
+    },
+    groups: newGroup[]
+}
 
 router.post("/list-items", async (req, res): Promise<void> => {
   const { age, location, profession, talent, auctionItem } = req.body;
@@ -99,6 +116,7 @@ router.post("/create", async (req, res): Promise<void> => {
       for (const wallet of group.wallets) {
         await prisma.wallet.create({
           data: {
+            auctionId: auction.id,
             address: wallet.address,
             percentage: wallet.percentage,
             groupId: groupRecord.id,
@@ -199,6 +217,89 @@ router.post("/getAssets", async (req, res): Promise<void> => {
       message: "Assets fetched successfully!",
       data: formattedAssets,
     });
+  } catch (error: any) {
+    console.error("Error fetching assets:", error.message);
+    res.status(500).json({ error: "Failed to fetch assets" });
+  }
+});
+
+router.post("/getAssetsForCreator", async (req, res): Promise<void> => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      res.status(400).json({ error: "Token is required" });
+    }
+
+    const assets = await prisma.asset.findMany({
+      where: {
+        auction: {
+          token,
+        },
+      },
+      include: {
+        group: {
+          include: {
+            wallets: true,
+          },
+        },
+        auction: {
+          include: {
+            bidding_duration: true,
+          },
+        },
+      },
+    });
+
+    if (assets.length === 0) {
+      res.status(400).json({ message: "No assets for Auction" });
+    }
+
+    const groupedByAuction = assets.map((asset) => {
+      return {
+          auctionId:asset.auctionId,
+          live_duration: asset.auction?.live_duration,
+          bidding_duration: {
+                value: asset.auction?.bidding_duration.value || 0,
+                unit: asset.auction?.bidding_duration?.unit || '',
+              },
+          groups: [
+              {
+                  groupId: asset.groupId,
+                  price: asset.group?.price || '',
+                  asset: [{ id: asset.id }]
+              }
+          ]
+      };
+  });
+  
+  //  Group by auctionId and groupId
+  const result: Data[] = groupedByAuction.reduce((acc: Data[], current) => {
+      // Find if auctionId already exists in the accumulator
+      let auction = acc.find(item => item.auctionId === current.auctionId);
+      
+      if (!auction) {
+          acc.push({
+              auctionId: current.auctionId,
+              live_duration: current.live_duration || 0,
+              bidding_duration: current.bidding_duration,
+              groups: current.groups || []
+          });
+      } else {
+          // Find if groupId already exists within the auction
+          let group = auction.groups.find(g => g.groupId === current.groups[0].groupId);
+          
+          if (!group) {
+              auction.groups.push(current.groups[0]);
+          } else {
+              // Add asset to the existing group
+              group.asset.push(current.groups[0].asset[0]);
+          }
+      }
+      return acc;
+  }, []);
+
+    res.status(200).json({ data: result });
   } catch (error: any) {
     console.error("Error fetching assets:", error.message);
     res.status(500).json({ error: "Failed to fetch assets" });
