@@ -7,11 +7,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum TimeUnit {
+  SECONDS
+  MINUTES
+  HOURS
+}
+
 model User {
   id            Int      @id @default(autoincrement())
   idToken       String?  @unique
   name          String?
-  email         String?   @unique
+  email         String?  @unique
   walletAddress String?  @unique
   profileImage  String?
   verifierId    String?
@@ -19,37 +25,37 @@ model User {
   firstName     String?
   middleName    String?
   lastName      String?
-  addressId     Int?      
-  address       Address?   @relation(fields: [addressId], references: [id], map: "User_Address_fkey")
+  addressId     Int?
+  address       Address? @relation(fields: [addressId], references: [id], map: "User_Address_fkey")
   phone         String?
   role          String?
-  socialsId     Int?    
-  socials       Socials?  @relation(fields: [socialsId], references: [id], map: "User_Socials_fkey")
+  socialsId     Int?
+  socials       Socials? @relation(fields: [socialsId], references: [id], map: "User_Socials_fkey")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
 
 model Address {
-  id          Int    @id @default(autoincrement())
-  street      String
-  street2     String?
-  city        String
-  state       String
-  zip         String
-  country     String
-  user        User[]
+  id      Int     @id @default(autoincrement())
+  street  String
+  street2 String?
+  city    String
+  state   String
+  zip     String
+  country String
+  user    User[]
 }
 
 model Socials {
-  id         Int    @id @default(autoincrement())
-  twitter    String?
-  tiktok     String?
-  instagram  String?
-  facebook   String?
-  youtube    String?
-  linkedin   String?
-  snapchat   String?
-  user       User[]
+  id        Int     @id @default(autoincrement())
+  twitter   String?
+  tiktok    String?
+  instagram String?
+  facebook  String?
+  youtube   String?
+  linkedin  String?
+  snapchat  String?
+  user      User[]
 }
 
 model UserListItem {
@@ -63,51 +69,66 @@ model UserListItem {
 }
 
 model Asset {
-  id                  Int       @id @default(autoincrement())
-  title               String
-  exclusive           Json
-  transferrable       Json
-  license             Json
-  term                Json
-  copyright           Json
-  royalty             Json
-  groupId             Int
-  group               Group?    @relation(fields: [groupId], references: [id], map: "Asset_Group_fkey")
-  auctionId           Int
-  auction             Auction?  @relation(fields: [auctionId], references: [id], map: "Asset_Auction_fkey")
+  id            Int      @id @default(autoincrement())
+  title         String
+  exclusive     Json
+  transferrable Json
+  license       Json
+  term          Json
+  copyright     Json
+  royalty       Json
+  groupId       Int
+  group         Group?   @relation(fields: [groupId], references: [id], map: "Asset_Group_fkey")
+  auctionId     Int
+  auction       Auction? @relation(fields: [auctionId], references: [id], map: "Asset_Auction_fkey")
 }
 
 model Group {
   id        Int      @id @default(autoincrement())
+  priceType      String                           
   price     String
   wallets   Wallet[] @relation("GroupWallet")
   assets    Asset[]
+  auctionId Int
+  auction   Auction? @relation(fields: [auctionId], references: [id], map: "Group_Auction_fkey")
 }
 
 model Wallet {
-  id          Int     @id @default(autoincrement())
-  address     String
-  percentage  String
-  groupId     Int
-  group       Group   @relation("GroupWallet", fields: [groupId], references: [id])
+  id         Int    @id @default(autoincrement())
+  address    String
+  percentage String
+  groupId    Int
+  group      Group  @relation("GroupWallet", fields: [groupId], references: [id])
 }
 
 model Auction {
-  id                   Int              @id @default(autoincrement())
-  start_date           String
-  start_time           String
-  timezone             String
-  live_duration        Int
-  bidding_duration     BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
-  biddingDurationId    Int
-  assets               Asset[]
+  id                Int             @id @default(autoincrement())
+  token             String
+  video_type        Int
+  video_content     String
+  sub_content       String[]
+  start_date        String
+  start_time        String
+  timezone          String
+  live_duration     Int
+  bidding_duration  BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
+  biddingDurationId Int
+  reminders         Reminder[]
+  assets            Asset[]
+  groups            Group[]
+}
+
+model Reminder {
+  id        Int     @id @default(autoincrement())
+  time      Int
+  unit      String
+  auction   Auction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  auctionId Int
 }
 
 model BiddingDuration {
-  id                  Int     @id @default(autoincrement())
-  value               Int
-  unit                String
-  auction             Auction[]
+  id      Int       @id @default(autoincrement())
+  value   Int
+  unit    String
+  auction Auction[]
 }
-
-
