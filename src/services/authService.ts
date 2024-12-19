@@ -26,6 +26,7 @@ import jwt from "jsonwebtoken";
 //   throw new Error("Failed to log in or register user");
 // }
 //   }
+
 export const loginWithWallet = async (data: {
   name: string;
   email: string;
@@ -88,6 +89,7 @@ export const loginWithWallet = async (data: {
     throw new Error("Failed to log in or register user");
   }
 };
+
 export const registerUserInfo = async (data: any) => {
   try {
     // Check for existing user by email or wallet address
