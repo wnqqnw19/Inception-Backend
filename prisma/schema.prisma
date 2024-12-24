@@ -85,8 +85,9 @@ model Asset {
 
 model Group {
   id        Int      @id @default(autoincrement())
-  priceType String
   price     String
+  priceType String
+  priceUnit String
   wallets   Wallet[] @relation("GroupWallet")
   assets    Asset[]
   auctionId Int

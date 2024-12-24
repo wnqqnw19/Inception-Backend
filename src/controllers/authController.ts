@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
 import { Request, Response } from "express";
-import { loginWithWallet, registerUserInfo } from "../services/authService";
+import { loginWithWallet, registerUserInfo, baseSignup } from "../services/authService";
 const nonces: Record<string, string> = {};
 
 const jwt = require("jsonwebtoken");
@@ -38,11 +38,8 @@ export const loginWithWalletController = async (
   res: Response
 ) => {
   const data = req.body;
-  console.log(req.body);
 
   const { walletAddress } = req.body;
-
-  console.log("wallet address:", walletAddress);
 
   if (!walletAddress) {
     res.status(400).json({ error: "Wallet address is required" });
@@ -60,7 +57,6 @@ export const loginWithWalletController = async (
 
 export const requestNonceController = async (req: Request, res: Response) => {
   const { walletAddress } = req.body;
-  console.log("walletAddress with Request Nonce Controller:", walletAddress);
 
   if (!walletAddress) {
     res.status(400).send("Wallet address is required");
@@ -76,8 +72,6 @@ export const verifySignatureController = async (
   res: Response
 ) => {
   const { walletAddress, signature } = req.body;
-
-  console.log("Wallet Address and Signature:", { walletAddress, signature });
 
   if (!walletAddress || !signature) {
     res.status(400).send("Wallet address and Signature are required");
@@ -112,6 +106,15 @@ export const registerUserInfoController = async (
 ) => {
   try {
     const result = await registerUserInfo(req.body);
+    res.status(200).json({ message: "Success", result });
+  } catch (error: any) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+export const baseSignupController = async (req: Request, res: Response) => {
+  try {
+    const result = await baseSignup(req.body);
     res.status(200).json({ message: "Success", result });
   } catch (error: any) {
     res.status(400).json({ message: error.message });

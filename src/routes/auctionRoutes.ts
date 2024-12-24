@@ -122,11 +122,11 @@ router.post("/create", async (req, res): Promise<void> => {
     });
 
     for (const group of groups) {
-      console.log("Group Price Type:", group.priceType);
       const groupRecord = await prisma.group.create({
         data: {
           priceType: group.priceType || "",
-          price: "0",
+          priceUnit: group.priceUnit || "USD",
+          price: group.price || "0",
           auctionId: auction.id,
         },
       });
@@ -141,7 +141,7 @@ router.post("/create", async (req, res): Promise<void> => {
             term: asset.term || "",
             copyright: asset.copyright || "",
             royalty: asset.royalty || "",
-            groupId: group.groupId,
+            groupId: groupRecord.id,
             auctionId: auction.id,
           },
         });
@@ -223,6 +223,7 @@ router.post("/getAssetsForSummary", async (req, res): Promise<void> => {
       groupId: asset.groupId,
       group: {
         priceType: asset.group?.priceType,
+        priceUnit: asset.group?.priceUnit,
         price: asset.group?.price,
         wallets: asset.group?.wallets.map((wallet) => ({
           address: wallet.address,
@@ -307,6 +308,7 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
           groupId: asset.groupId,
           priceType: asset.group?.priceType || "",
           price: asset.group?.price || "",
+          priceUnit: asset.group?.priceUnit || "USD",
           wallets:
             asset.group?.wallets.map((wallet) => ({
               address: wallet.address,
