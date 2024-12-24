@@ -5,6 +5,7 @@ import {
   // signInController,
   loginWithWalletController,
   registerUserInfoController,
+  baseSignupController,
   requestNonceController,
   verifySignatureController,
 } from "../controllers/authController";
@@ -20,7 +21,9 @@ router.post("/request-nonce", requestNonceController);
 
 router.post("/verify-signature", verifySignatureController);
 
-router.post("/userInfo", registerUserInfoController)
+router.post("/userInfo", registerUserInfoController);
+
+router.post("/baseSignup", baseSignupController);
 
 // router.post("/signin", validateSignIn, signInController);
 // router.post("/signup", signUpController);
