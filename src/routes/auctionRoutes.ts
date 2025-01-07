@@ -100,6 +100,8 @@ router.post("/create", async (req, res): Promise<void> => {
       reminders,
     } = req.body;
 
+    console.log(JSON.stringify(req.body, null, 2));
+
     const biddingDurationRecord = await prisma.biddingDuration.create({
       data: {
         value: biddingDuration.value,
@@ -122,8 +124,10 @@ router.post("/create", async (req, res): Promise<void> => {
     });
 
     for (const group of groups) {
+      console.log(group.groupId);
       const groupRecord = await prisma.group.create({
         data: {
+          groupId: group.groupId || 1,
           priceType: group.priceType || "",
           priceUnit: group.priceUnit || "USD",
           price: group.price || "0",
@@ -220,8 +224,10 @@ router.post("/getAssetsForSummary", async (req, res): Promise<void> => {
       term: asset.term,
       copyright: asset.copyright,
       royalty: asset.royalty,
-      groupId: asset.groupId,
+      // groupId: asset.groupId,
+      groupId: asset.group?.groupId,
       group: {
+        // groupId: asset.group?.groupId,
         priceType: asset.group?.priceType,
         priceUnit: asset.group?.priceUnit,
         price: asset.group?.price,
@@ -258,6 +264,125 @@ router.post("/getAssetsForSummary", async (req, res): Promise<void> => {
   }
 });
 
+// router.post("/getUpcomingData", async (req, res): Promise<void> => {
+//   try {
+//     const { token } = req.body;
+
+//     if (!token) {
+//       res.status(400).json({ error: "Token is required" });
+//     }
+
+//     const assets = await prisma.asset.findMany({
+//       where: {
+//         auction: {
+//           token,
+//         },
+//       },
+//       include: {
+//         group: {
+//           include: {
+//             wallets: true,
+//           },
+//         },
+//         auction: {
+//           include: {
+//             bidding_duration: true,
+//           },
+//         },
+//       },
+//     });
+
+//     if (assets.length === 0) {
+//       res.status(404).json({ message: "No assets found for the given token" });
+//     }
+
+//     const groupedByAuction = assets.map((asset) => ({
+//       auctionId: asset.auctionId,
+//       video_type: asset.auction?.video_type || 0,
+//       video_content: asset.auction?.video_content || "",
+//       subContent: asset.auction?.sub_content || [],
+//       start_Date: asset.auction?.start_date || "",
+//       start_Time: asset.auction?.start_time || "",
+//       timezone: asset.auction?.timezone || "",
+//       live_duration: asset.auction?.live_duration || 0,
+//       bidding_duration: {
+//         value: asset.auction?.bidding_duration?.value || 0,
+//         unit: asset.auction?.bidding_duration?.unit || "",
+//       },
+//       groupId: asset.group?.groupId,
+//       groups: [
+//         {
+//           priceType: asset.group?.priceType || "",
+//           price: asset.group?.price || "",
+//           priceUnit: asset.group?.priceUnit || "USD",
+//           wallets:
+//             asset.group?.wallets.map((wallet) => ({
+//               address: wallet.address,
+//               percentage: wallet.percentage,
+//             })) || [],
+//           asset: [
+//             {
+//               id: asset.id,
+//               title: asset.title,
+//               exclusive: asset.exclusive ? String(asset.exclusive) : "", // Convert JsonValue to string
+//               transferrable: asset.transferrable
+//                 ? String(asset.transferrable)
+//                 : "",
+//               license: asset.license ? String(asset.license) : "",
+//               term: asset.term ? String(asset.term) : "",
+//               copyright: asset.copyright ? String(asset.copyright) : "",
+//               royalty: asset.royalty ? String(asset.royalty) : "",
+//             },
+//           ],
+//         },
+//       ],
+//     }));
+
+//     const result: UpcomingData[] = groupedByAuction.reduce(
+//       (acc: UpcomingData[], current) => {
+//         const auction = acc.find(
+//           (item) => item.auctionId === current.auctionId
+//         );
+
+//         if (!auction) {
+//           acc.push({
+//             auctionId: current.auctionId,
+//             video_type: current.video_type,
+//             video_content: current.video_content,
+//             subContent: current.subContent,
+//             start_Date: current.start_Date,
+//             start_Time: current.start_Time,
+//             timezone: current.timezone,
+//             live_duration: current.live_duration,
+//             bidding_duration: current.bidding_duration,
+//             groups: current.groups,
+//           });
+//         } else {
+//           const group = auction.groups.find(
+//             (g) => g.groupId === current.groups[0].groupId
+//           );
+
+//           if (!group) {
+//             auction.groups.push(current.groups[0]);
+//           } else {
+//             group.asset.push(current.groups[0].asset[0]);
+//           }
+//         }
+//         return acc;
+//       },
+//       []
+//     );
+
+//     res.status(200).json({
+//       message: "Upcoming data fetched successfully!",
+//       data: result,
+//     });
+//   } catch (error: any) {
+//     console.error("Error fetching assets:", error.message);
+//     res.status(500).json({ error: "Failed to fetch assets" });
+//   }
+// });
+
 router.post("/getUpcomingData", async (req, res): Promise<void> => {
   try {
     const { token } = req.body;
@@ -286,7 +411,7 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
       },
     });
 
-    if (assets.length === 0) {
+    if (!assets || assets.length === 0) {
       res.status(404).json({ message: "No assets found for the given token" });
     }
 
@@ -303,12 +428,12 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
         value: asset.auction?.bidding_duration?.value || 0,
         unit: asset.auction?.bidding_duration?.unit || "",
       },
+      groupId: asset.group?.groupId,
       groups: [
         {
-          groupId: asset.groupId,
+          groupId: asset.group?.groupId || 0,
           priceType: asset.group?.priceType || "",
           price: asset.group?.price || "",
-          priceUnit: asset.group?.priceUnit || "USD",
           wallets:
             asset.group?.wallets.map((wallet) => ({
               address: wallet.address,
@@ -318,7 +443,7 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
             {
               id: asset.id,
               title: asset.title,
-              exclusive: asset.exclusive ? String(asset.exclusive) : "", // Convert JsonValue to string
+              exclusive: asset.exclusive ? String(asset.exclusive) : "",
               transferrable: asset.transferrable
                 ? String(asset.transferrable)
                 : "",
