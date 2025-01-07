@@ -85,6 +85,7 @@ model Asset {
 
 model Group {
   id        Int      @id @default(autoincrement())
+  groupId   String
   price     String
   priceType String
   priceUnit String
