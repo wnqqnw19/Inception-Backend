@@ -15,6 +15,10 @@ const initializeWebSocket = (server: http.Server) => {
       socket.broadcast.emit("isLiveRoomName", `${roomName}`);
     });
 
+    socket.on("send_message", (data) => {
+      io?.emit("receive_message", data);
+    });
+
     socket.on("disconnect", () => {
       console.log(`User disconnected: ${socket.id}`);
     });
