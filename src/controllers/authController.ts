@@ -1,6 +1,10 @@
 import { ethers } from "ethers";
 import { Request, Response } from "express";
-import { loginWithWallet, registerUserInfo, baseSignup } from "../services/authService";
+import {
+  loginWithWallet,
+  registerUserInfo,
+  baseSignup,
+} from "../services/authService";
 const nonces: Record<string, string> = {};
 
 const jwt = require("jsonwebtoken");
@@ -32,6 +36,37 @@ const jwt = require("jsonwebtoken");
 //   res.clearCookie("token");
 //   res.status(200).json({ message: "Logged out successfully" });
 // };
+
+export const getUserStatusController = async (req: Request, res: Response) => {
+  const { walletAddress } = req.body;
+
+  if (!walletAddress) {
+    res.status(400).json({ error: "Wallet address is required" });
+    return;
+  }
+
+  try {
+    const isExistingUser = await prisma?.user.findUnique({
+      where: {
+        walletAddress,
+      },
+    });
+
+    if (isExistingUser) {
+      res
+        .status(200)
+        .json({ message: "User already exists", isExistingUser: true });
+    } else {
+      console.log({isExistingUser})
+      res
+        .json({ message: "User does not exist", isExistingUser: false });
+    }
+  } catch (error) {
+    console.error("Error checking user status:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
 
 export const loginWithWalletController = async (
   req: Request,

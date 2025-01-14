@@ -3,6 +3,7 @@ import { Router, Request, Response } from "express";
 import {
   // signUpController,
   // signInController,
+  getUserStatusController,
   loginWithWalletController,
   registerUserInfoController,
   baseSignupController,
@@ -16,6 +17,8 @@ import {
 const router = Router();
 
 router.post("/login", loginWithWalletController);
+
+router.post("/getUserStatus", getUserStatusController)
 
 router.post("/request-nonce", requestNonceController);
 

@@ -14,5 +14,6 @@ app.use(cors());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/auction", auctionRoutes);
-app.use("/api/livestream", streamRoutes)
+app.use("/api/livestream", streamRoutes);
+
 export default app;
