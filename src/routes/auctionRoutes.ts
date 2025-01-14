@@ -32,7 +32,7 @@ type Asset = {
 };
 
 type UpcomingGroup = {
-  groupId: number;
+  groupId: string | number;
   priceType: string;
   price: string;
   wallets: { address: string; percentage: string }[];
@@ -88,6 +88,7 @@ router.post("/create", async (req, res): Promise<void> => {
   try {
     const {
       token,
+      userWalletAddress,
       videoType,
       videoContent,
       subContent,
@@ -112,6 +113,7 @@ router.post("/create", async (req, res): Promise<void> => {
     const auction = await prisma.auction.create({
       data: {
         token: token,
+        userWalletAddr: userWalletAddress,
         video_type: videoType,
         video_content: videoContent,
         sub_content: subContent,
@@ -587,4 +589,37 @@ router.post("/getAssetForAuction", async (req, res): Promise<void> => {
   }
 });
 
+router.post("/getStartDateOfAuction", async (req, res): Promise<void> => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      res.status(400).json({ error: "Token is required" });
+      return;
+    }
+
+    const auction = await prisma.auction.findFirst({
+      where: { token },
+      select: {
+        start_date: true,
+        start_time: true,
+        timezone: true,
+      },
+    });
+
+    if (!auction) {
+      res.status(404).json({ error: "Auction not found" });
+      return;
+    }
+
+    res.status(200).json({
+      start_date: auction.start_date,
+      start_time: auction.start_time,
+      timezone: auction.timezone,
+    });
+  } catch (error: any) {
+    console.error("Error fetching start date:", error.message);
+    res.status(500).json({ error: "Failed to fetch start date" });
+  }
+});
 export default router;

@@ -1,6 +1,5 @@
 import { timeStamp } from "console";
 import { prisma } from "../lib/prisma";
-import { broadcastMessage } from "./webSocketService";
 export class AuctionService {
   static async RegisterUserListItems(
     age: string,
@@ -30,6 +29,5 @@ export class AuctionService {
 
 export const updateAuction = (auctionId: string, newBid: number) => {
   const message = JSON.stringify({ auctionId, newBid, timeStamp: Date.now() });
-  broadcastMessage(message);
   console.log(`Auction ${auctionId} updated with new bid ${newBid}`);
 };

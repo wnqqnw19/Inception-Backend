@@ -108,6 +108,7 @@ model Wallet {
 model Auction {
   id                Int             @id @default(autoincrement())
   token             String
+  userWalletAddr    String          @unique          
   video_type        Int
   video_content     String
   sub_content       String[]
