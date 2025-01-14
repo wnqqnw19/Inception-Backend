@@ -1,12 +1,13 @@
 import app from "./app";
 import http from "http";
-import { initWebSocketServer } from "./services/webSocketService";
+import { initializeWebSocket } from "./services/webSocketService";
+
 const server = http.createServer(app);
 
-initWebSocketServer(server);
+initializeWebSocket(server);
 
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`server running on https:${PORT}`);
+  console.log(`server running on http:${PORT}`);
 });
