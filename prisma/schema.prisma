@@ -138,3 +138,13 @@ model BiddingDuration {
   unit    String
   auction Auction[]
 }
+
+model Stream {
+  id           String @id  @default(cuid())
+  owner        String
+  token        String
+  serverUrl    String 
+  roomname     String
+  isLive       Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+}

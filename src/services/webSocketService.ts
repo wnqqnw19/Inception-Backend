@@ -7,8 +7,6 @@ const initializeWebSocket = (server: http.Server) => {
   io = new Server(server);
 
   io.on("connection", (socket) => {
-    console.log(`User connected: ${socket.id}`);
-
     socket.on("createdRoom", (roomName: string) => {
       socket.join(roomName);
       io?.to(roomName).emit("roomJoined", `Welcome to room: ${roomName}`);
