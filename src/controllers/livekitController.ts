@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { generateLiveKitToken } from "../services/livekitService";
+import jwt from "jsonwebtoken";
 
 export function generateRoomId(): string {
   return `${randomString(4)}-${randomString(4)}`;
@@ -36,13 +37,111 @@ export const getLiveKitTokenController = async (
   }
 };
 
-export const createRoomNameController = async (
+export const createStreamController = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const roomName = generateRoomId();
-  console.log("Generated Room Name:", roomName);
+  const { walletAddr, token, serverUrl, roomname } = req.body;
 
-  // res.json({ roomName });
-  res.send({ roomName: roomName });
+  if (!walletAddr) {
+    res.status(400).json("Wallet address not found");
+    return;
+  }
+
+  const user = await prisma?.user.findUnique({
+    where: {
+      walletAddress: walletAddr,
+    },
+    select: {
+      name: true,
+    },
+  });
+
+  if (!user) {
+    console.log("User ot found");
+    return;
+  }
+
+  if (!token || !serverUrl) {
+    console.log("token and serverUrl not found");
+    return;
+  }
+
+  const exist_stream = await prisma?.stream.findFirst({
+    where: {
+      roomname: roomname,
+    },
+  });
+
+  if (exist_stream) {
+    console.log("========== stream exists ============");
+    res.status(200).json({ message: "Chat room already exist!" });
+    return;
+  }
+
+  const authToken = createAuthToken(roomname, roomname);
+
+  const stream = await prisma?.stream.create({
+    data: {
+      owner: user.name || "Unknown User",
+      token: token,
+      serverUrl: serverUrl,
+      roomname: roomname,
+      isLive: true,
+    },
+  });
+
+  console.log("----- Create Stream ------");
+  res.status(200).json({ stream: stream });
+  return;
 };
+
+export const endStreamController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    await prisma?.stream.deleteMany();
+    console.log("delete stream");
+    res
+      .status(200)
+      .json({ message: "Stream deleted successfully", isLive: false });
+  } catch (error) {
+    console.error("Error deleting stream:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+export const getStreamStatusController = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const stream = await prisma?.stream.findFirst({
+      where: {
+        isLive: true,
+      },
+    });
+
+    if (!stream) {
+      res.status(200).json({ message: "No stream is live", isLive: false });
+      return;
+    }
+
+    console.log("------- Live Stream Found -------");
+    console.log({ stream });
+    console.log("------- Stream End -------");
+
+    res.status(200).json({ stream });
+  } catch (error) {
+    console.error("Error fetching stream status:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+function createAuthToken(roomname: string, identity: string) {
+  return jwt.sign(
+    JSON.stringify({ roomname, identity }),
+    process.env.LIVEKIT_API_SECRET!
+  );
+}

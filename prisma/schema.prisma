@@ -108,7 +108,7 @@ model Wallet {
 model Auction {
   id                Int             @id @default(autoincrement())
   token             String
-  userWalletAddr    String          @unique          
+  userWalletAddress    String        
   video_type        Int
   video_content     String
   sub_content       String[]
@@ -137,4 +137,14 @@ model BiddingDuration {
   value   Int
   unit    String
   auction Auction[]
+}
+
+model Stream {
+  id           String @id  @default(cuid())
+  owner        String
+  token        String
+  serverUrl    String 
+  roomname     String
+  isLive       Boolean     @default(false)
+  createdAt    DateTime    @default(now())
 }

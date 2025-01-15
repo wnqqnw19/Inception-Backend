@@ -88,7 +88,7 @@ router.post("/create", async (req, res): Promise<void> => {
   try {
     const {
       token,
-      userWalletAddress,
+      walletAddress,
       videoType,
       videoContent,
       subContent,
@@ -113,7 +113,7 @@ router.post("/create", async (req, res): Promise<void> => {
     const auction = await prisma.auction.create({
       data: {
         token: token,
-        userWalletAddr: userWalletAddress,
+        userWalletAddress: walletAddress,
         video_type: videoType,
         video_content: videoContent,
         sub_content: subContent,
@@ -129,7 +129,7 @@ router.post("/create", async (req, res): Promise<void> => {
       console.log(group.groupId);
       const groupRecord = await prisma.group.create({
         data: {
-          groupId: group.groupId || 1,
+          groupId: group.groupId?.toString() || "1",
           priceType: group.priceType || "",
           priceUnit: group.priceUnit || "USD",
           price: group.price || "0",
