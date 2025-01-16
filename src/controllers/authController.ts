@@ -5,37 +5,9 @@ import {
   registerUserInfo,
   baseSignup,
 } from "../services/authService";
+
 const nonces: Record<string, string> = {};
-
 const jwt = require("jsonwebtoken");
-
-// export const signInController = async (req: Request, res: Response) => {
-//   const { email, password } = req.body;
-
-//   try {
-//     const result = await signin(email, password);
-//     res.status(200).json(result);
-//   } catch (error: any) {
-//     res.status(400).json({ message: error.message });
-//   }
-// };
-
-// export const signUpController = async (req: Request, res: Response) => {
-//   const data = req.body;
-
-//   try {
-//     const result = await signup(data);
-//     console.log(result);
-//     res.status(200).json(result);
-//   } catch (error: any) {
-//     res.status(400).json({ message: error.message });
-//   }
-// };
-
-// export const logoutController = async (req: Request, res: Response) => {
-//   res.clearCookie("token");
-//   res.status(200).json({ message: "Logged out successfully" });
-// };
 
 export const getUserStatusController = async (req: Request, res: Response) => {
   const { walletAddress } = req.body;
@@ -57,16 +29,14 @@ export const getUserStatusController = async (req: Request, res: Response) => {
         .status(200)
         .json({ message: "User already exists", isExistingUser: true });
     } else {
-      console.log({isExistingUser})
-      res
-        .json({ message: "User does not exist", isExistingUser: false });
+      console.log({ isExistingUser });
+      res.json({ message: "User does not exist", isExistingUser: false });
     }
   } catch (error) {
     console.error("Error checking user status:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 };
-
 
 export const loginWithWalletController = async (
   req: Request,
@@ -155,3 +125,31 @@ export const baseSignupController = async (req: Request, res: Response) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+// export const signInController = async (req: Request, res: Response) => {
+//   const { email, password } = req.body;
+
+//   try {
+//     const result = await signin(email, password);
+//     res.status(200).json(result);
+//   } catch (error: any) {
+//     res.status(400).json({ message: error.message });
+//   }
+// };
+
+// export const signUpController = async (req: Request, res: Response) => {
+//   const data = req.body;
+
+//   try {
+//     const result = await signup(data);
+//     console.log(result);
+//     res.status(200).json(result);
+//   } catch (error: any) {
+//     res.status(400).json({ message: error.message });
+//   }
+// };
+
+// export const logoutController = async (req: Request, res: Response) => {
+//   res.clearCookie("token");
+//   res.status(200).json({ message: "Logged out successfully" });
+// };
