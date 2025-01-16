@@ -1,4 +1,3 @@
-// import { ethers } from "ethers";
 import { Router, Request, Response } from "express";
 import {
   // signUpController,
@@ -10,22 +9,17 @@ import {
   requestNonceController,
   verifySignatureController,
 } from "../controllers/authController";
+// import { ethers } from "ethers";
 // import { validateSignIn, validateSignUp } from "../middleware/authMiddleware";
-
 // const jwt = require("jsonwebtoken");
 
 const router = Router();
 
 router.post("/login", loginWithWalletController);
-
-router.post("/getUserStatus", getUserStatusController)
-
+router.post("/getUserStatus", getUserStatusController);
 router.post("/request-nonce", requestNonceController);
-
 router.post("/verify-signature", verifySignatureController);
-
 router.post("/userInfo", registerUserInfoController);
-
 router.post("/baseSignup", baseSignupController);
 
 // router.post("/signin", validateSignIn, signInController);
