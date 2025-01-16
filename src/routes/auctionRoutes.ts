@@ -112,7 +112,7 @@ router.post("/create", async (req, res): Promise<void> => {
 
     const auction = await prisma.auction.create({
       data: {
-        token: token,
+        token: token || "",
         userWalletAddress: walletAddress,
         video_type: videoType,
         video_content: videoContent,
@@ -121,7 +121,9 @@ router.post("/create", async (req, res): Promise<void> => {
         start_time: startTime,
         timezone: timeZone,
         live_duration: liveDuration,
-        biddingDurationId: biddingDurationRecord.id,
+        bidding_duration: {
+          connect: { id: biddingDurationRecord.id },
+        },
       },
     });
 
@@ -217,7 +219,7 @@ router.post("/getAssetsForSummary", async (req, res): Promise<void> => {
     }
 
     // Process and structure the data for the frontend
-    const formattedAssets = assets.map((asset) => ({
+    const formattedAssets = assets.map((asset: any) => ({
       id: asset.id,
       title: asset.title,
       exclusive: asset.exclusive,
@@ -233,26 +235,26 @@ router.post("/getAssetsForSummary", async (req, res): Promise<void> => {
         priceType: asset.group?.priceType,
         priceUnit: asset.group?.priceUnit,
         price: asset.group?.price,
-        wallets: asset.group?.wallets.map((wallet) => ({
+        wallets: asset.group?.wallets.map((wallet: any) => ({
           address: wallet.address,
           percentage: wallet.percentage,
         })),
       },
       auction: asset.auction
         ? {
-            token: asset.auction.token,
-            video_type: asset.auction.video_type,
-            video_content: asset.auction.video_content,
-            sub_content: asset.auction.sub_content,
-            start_date: asset.auction.start_date,
-            start_time: asset.auction.start_time,
-            timezone: asset.auction.timezone,
-            live_duration: asset.auction.live_duration,
-            bidding_duration: {
-              value: asset.auction.bidding_duration?.value,
-              unit: asset.auction.bidding_duration?.unit,
-            },
-          }
+          token: asset.auction.token,
+          video_type: asset.auction.video_type,
+          video_content: asset.auction.video_content,
+          sub_content: asset.auction.sub_content,
+          start_date: asset.auction.start_date,
+          start_time: asset.auction.start_time,
+          timezone: asset.auction.timezone,
+          live_duration: asset.auction.live_duration,
+          bidding_duration: {
+            value: asset.auction.bidding_duration?.value,
+            unit: asset.auction.bidding_duration?.unit,
+          },
+        }
         : null,
     }));
 
@@ -417,7 +419,7 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
       res.status(404).json({ message: "No assets found for the given token" });
     }
 
-    const groupedByAuction = assets.map((asset) => ({
+    const groupedByAuction = assets.map((asset: any) => ({
       auctionId: asset.auctionId,
       video_type: asset.auction?.video_type || 0,
       video_content: asset.auction?.video_content || "",
@@ -437,7 +439,7 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
           priceType: asset.group?.priceType || "",
           price: asset.group?.price || "",
           wallets:
-            asset.group?.wallets.map((wallet) => ({
+            asset.group?.wallets.map((wallet: any) => ({
               address: wallet.address,
               percentage: wallet.percentage,
             })) || [],
@@ -460,7 +462,7 @@ router.post("/getUpcomingData", async (req, res): Promise<void> => {
     }));
 
     const result: UpcomingData[] = groupedByAuction.reduce(
-      (acc: UpcomingData[], current) => {
+      (acc: UpcomingData[], current: any) => {
         const auction = acc.find(
           (item) => item.auctionId === current.auctionId
         );
@@ -536,7 +538,7 @@ router.post("/getAssetForAuction", async (req, res): Promise<void> => {
       res.status(400).json({ message: "No assets for Auction" });
     }
 
-    const groupedByAuction = assets.map((asset) => {
+    const groupedByAuction = assets.map((asset: any) => {
       return {
         auctionId: asset.auctionId,
         live_duration: asset.auction?.live_duration,
@@ -555,7 +557,7 @@ router.post("/getAssetForAuction", async (req, res): Promise<void> => {
     });
 
     //  Group by auctionId and groupId
-    const result: Data[] = groupedByAuction.reduce((acc: Data[], current) => {
+    const result: Data[] = groupedByAuction.reduce((acc: Data[], current: any) => {
       // Find if auctionId already exists in the accumulator
       let auction = acc.find((item) => item.auctionId === current.auctionId);
 
@@ -622,4 +624,5 @@ router.post("/getStartDateOfAuction", async (req, res): Promise<void> => {
     res.status(500).json({ error: "Failed to fetch start date" });
   }
 });
+
 export default router;

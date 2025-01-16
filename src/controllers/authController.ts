@@ -38,6 +38,7 @@ const jwt = require("jsonwebtoken");
 // };
 
 export const getUserStatusController = async (req: Request, res: Response) => {
+  console.log("---get user status:---")
   const { walletAddress } = req.body;
 
   if (!walletAddress) {
