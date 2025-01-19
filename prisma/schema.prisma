@@ -31,6 +31,7 @@ model User {
   role          String?
   socialsId     Int?
   socials       Socials? @relation(fields: [socialsId], references: [id], map: "User_Socials_fkey")
+  auctions      Auction[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -122,6 +123,9 @@ model Auction {
   assets            Asset[]
   groups            Group[]
   wallet            Wallet[]
+  status            AuctionStatus
+  userId            Int
+  user              User @relation(fields: [userId], references: [id]) 
 }
 
 model Reminder {
@@ -142,9 +146,17 @@ model BiddingDuration {
 model Stream {
   id           String @id  @default(cuid())
   owner        String
-  token        String
+  authToken    String
+  roomToken    String
   serverUrl    String 
   roomname     String
   isLive       Boolean     @default(false)
   createdAt    DateTime    @default(now())
+}
+
+enum AuctionStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELED
 }

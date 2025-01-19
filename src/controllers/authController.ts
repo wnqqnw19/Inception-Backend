@@ -10,7 +10,6 @@ const nonces: Record<string, string> = {};
 const jwt = require("jsonwebtoken");
 
 export const getUserStatusController = async (req: Request, res: Response) => {
-  console.log("---get user status:---")
   const { walletAddress } = req.body;
 
   if (!walletAddress) {
@@ -19,18 +18,21 @@ export const getUserStatusController = async (req: Request, res: Response) => {
   }
 
   try {
-    const isExistingUser = await prisma?.user.findUnique({
+    const isUser = await prisma?.user.findUnique({
       where: {
         walletAddress,
       },
+      select: {
+        idToken: true,
+      }
     });
 
-    if (isExistingUser) {
+    if (isUser) {
       res
         .status(200)
-        .json({ message: "User already exists", isExistingUser: true });
+        .json({ message: "User already exists", isExistingUser: true, token: isUser.idToken });
     } else {
-      console.log({ isExistingUser });
+      console.log({ isUser });
       res.json({ message: "User does not exist", isExistingUser: false });
     }
   } catch (error) {
@@ -53,7 +55,6 @@ export const loginWithWalletController = async (
 
   try {
     const user = await loginWithWallet(data);
-
     res.status(200).json(user);
   } catch (error) {
     console.error("Login/Register Error:", error);

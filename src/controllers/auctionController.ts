@@ -10,6 +10,7 @@ type newGroup = {
 
 type Data = {
   auctionId: number;
+  video_type: number;
   live_duration: number;
   bidding_duration: {
     value: number;
@@ -88,6 +89,7 @@ export const saveOptionalListItemsController = async (
 export const createAuctionController = async (req: Request, res: Response) => {
   try {
     const {
+      userId,
       token,
       walletAddress,
       videoType,
@@ -113,6 +115,7 @@ export const createAuctionController = async (req: Request, res: Response) => {
 
     const auction = await prisma.auction.create({
       data: {
+        userId: userId,
         token: token,
         userWalletAddress: walletAddress,
         video_type: videoType,
@@ -123,6 +126,7 @@ export const createAuctionController = async (req: Request, res: Response) => {
         timezone: timeZone,
         live_duration: liveDuration,
         biddingDurationId: biddingDurationRecord.id,
+        status: 'PENDING'
       },
     });
 
@@ -244,19 +248,19 @@ export const getAssetsForSummaryController = async (
       },
       auction: asset.auction
         ? {
-            token: asset.auction.token,
-            video_type: asset.auction.video_type,
-            video_content: asset.auction.video_content,
-            sub_content: asset.auction.sub_content,
-            start_date: asset.auction.start_date,
-            start_time: asset.auction.start_time,
-            timezone: asset.auction.timezone,
-            live_duration: asset.auction.live_duration,
-            bidding_duration: {
-              value: asset.auction.bidding_duration?.value,
-              unit: asset.auction.bidding_duration?.unit,
-            },
-          }
+          token: asset.auction.token,
+          video_type: asset.auction.video_type,
+          video_content: asset.auction.video_content,
+          sub_content: asset.auction.sub_content,
+          start_date: asset.auction.start_date,
+          start_time: asset.auction.start_time,
+          timezone: asset.auction.timezone,
+          live_duration: asset.auction.live_duration,
+          bidding_duration: {
+            value: asset.auction.bidding_duration?.value,
+            unit: asset.auction.bidding_duration?.unit,
+          },
+        }
         : null,
     }));
 
@@ -396,17 +400,12 @@ export const getAssetsForAuctionController = async (
   req: Request,
   res: Response
 ) => {
+  console.log("=======")
   try {
-    const { token } = req.body;
-
-    if (!token) {
-      res.status(400).json({ error: "Token is required" });
-    }
-
     const assets = await prisma.asset.findMany({
       where: {
         auction: {
-          token,
+          is: {},
         },
       },
       include: {
@@ -423,6 +422,8 @@ export const getAssetsForAuctionController = async (
       },
     });
 
+    console.log(JSON.stringify(assets, null, 2))
+
     if (assets.length === 0) {
       res.status(400).json({ message: "No assets for Auction" });
     }
@@ -431,6 +432,7 @@ export const getAssetsForAuctionController = async (
       return {
         auctionId: asset.auctionId,
         live_duration: asset.auction?.live_duration,
+        video_type: asset.auction?.video_type,
         bidding_duration: {
           value: asset.auction?.bidding_duration.value || 0,
           unit: asset.auction?.bidding_duration?.unit || "",
@@ -452,6 +454,7 @@ export const getAssetsForAuctionController = async (
         if (!auction) {
           acc.push({
             auctionId: current.auctionId,
+            video_type: current.video_type || 0,
             live_duration: current.live_duration || 0,
             bidding_duration: current.bidding_duration,
             groups: current.groups || [],

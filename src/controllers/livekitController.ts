@@ -41,7 +41,11 @@ export const createStreamController = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const { walletAddr, token, serverUrl, roomname } = req.body;
+  console.log("===== Create Stream =======")
+  const { walletAddr, roomToken, authToken, serverUrl, roomname } = req.body;
+
+  console.log(JSON.stringify(req.body, null, 2));
+  console.log("Wallet Address:", walletAddr)
 
   if (!walletAddr) {
     res.status(400).json("Wallet address not found");
@@ -53,16 +57,17 @@ export const createStreamController = async (
       walletAddress: walletAddr,
     },
     select: {
-      name: true,
+      firstName: true,
     },
   });
 
-  if (!user) {
-    console.log("User ot found");
+  if (!user || !user.firstName) {
+    console.log("User not found or name is missing");
+    res.status(404).json("User not found or name is missing");
     return;
   }
 
-  if (!token || !serverUrl) {
+  if (!roomToken || !serverUrl) {
     console.log("token and serverUrl not found");
     return;
   }
@@ -79,12 +84,12 @@ export const createStreamController = async (
     return;
   }
 
-  const authToken = createAuthToken(roomname, roomname);
 
   const stream = await prisma?.stream.create({
     data: {
-      owner: user.name || "Unknown User",
-      token: token,
+      owner: user.firstName || "Unknown User",
+      authToken: authToken,
+      roomToken: roomToken,
       serverUrl: serverUrl,
       roomname: roomname,
       isLive: true,
@@ -92,6 +97,7 @@ export const createStreamController = async (
   });
 
   console.log("----- Create Stream ------");
+  console.log({ stream })
   res.status(200).json({ stream: stream });
   return;
 };

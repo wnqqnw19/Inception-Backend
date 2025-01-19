@@ -55,8 +55,8 @@ export const loginWithWallet = async (data: {
     const newUser = await prisma.user.create({
       data: {
         idToken: idToken,
-        username: name,
-        email: email,
+        username: name || "",
+        email: email || "",
         walletAddress: walletAddress,
         profileImage: profileImage,
         verifierId: verifierId,
