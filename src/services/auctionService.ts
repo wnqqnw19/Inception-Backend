@@ -1,5 +1,14 @@
-import { timeStamp } from "console";
 import { prisma } from "../lib/prisma";
+import { ethers } from "ethers";
+
+const provider = new ethers.JsonRpcProvider(process.env.BLOCKCHAIN_RPC_URL);
+const privateKey = process.env.PRIVATE_KEY || "";
+const wallet = new ethers.Wallet(privateKey, provider);
+
+const contractABI = require("../utils/contractABI.json");
+const contractAddress = process.env.CONTRACT_ADDRESS || "";
+const contract = new ethers.Contract(contractAddress, contractABI, wallet);
+
 export class AuctionService {
   static async RegisterUserListItems(
     age: string,
@@ -30,4 +39,81 @@ export class AuctionService {
 export const updateAuction = (auctionId: string, newBid: number) => {
   const message = JSON.stringify({ auctionId, newBid, timeStamp: Date.now() });
   console.log(`Auction ${auctionId} updated with new bid ${newBid}`);
+};
+
+export const createNftForSale = async (
+  metadataURI: string,
+  price: number,
+  recipients: string[],
+  percentages: number[]
+) => {
+  try {
+    const priceInWei = ethers.parseEther(price.toString());
+    const tx = await contract.createSale(
+      metadataURI,
+      priceInWei,
+      recipients,
+      percentages
+    );
+
+    console.log("Transaction hash:", tx.hash);
+    const receipt = await tx.wait();
+    console.log("Transaction confirmed in block:", receipt.blockNumber);
+    
+    return { txHash: tx.hash, receipt };
+  } catch (error: any) {
+    console.log("Error creating sale:", error);
+    return { error: error.message || "An unknown error occurred" };
+  }
+};
+
+export const buyNFT = async (saleId: string, finalMetaDataURI: string) => {
+  try {
+    const tx = await contract.buyNFT(saleId, finalMetaDataURI, {
+      value: ethers.parseEther("price"),
+    });
+
+    await tx.wait();
+
+    return { success: true, txHash: tx.hash };
+  } catch (error: any) {
+    console.log("Error buying NFT:", error);
+    return { success: false, error: error.message };
+  }
+};
+
+export const createAuction = async (
+  metadataURI: string,
+  minBid: string,
+  duration: number
+) => {
+  try {
+    const tx = await contract.createAuction(
+      metadataURI,
+      ethers.parseEther(minBid),
+      duration
+    );
+
+    await tx.wait();
+
+    return { success: true, txHash: tx.hash };
+  } catch (error: any) {
+    console.log("Error Creating Auction:", error);
+    return { success: false, error: error.message };
+  }
+};
+
+export const placeBid = async (auctionId: string, bidAmount: string) => {
+  try {
+    const tx = await contract.placeBid(auctionId, {
+      value: ethers.parseEther(bidAmount),
+    });
+
+    await tx.wait();
+
+    return { success: true, txHash: tx.hash };
+  } catch (error: any) {
+    console.log("Error Placing Bid:", error);
+    return { success: false, error: error.message };
+  }
 };

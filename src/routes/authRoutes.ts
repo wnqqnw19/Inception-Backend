@@ -9,9 +9,6 @@ import {
   requestNonceController,
   verifySignatureController,
 } from "../controllers/authController";
-// import { ethers } from "ethers";
-// import { validateSignIn, validateSignUp } from "../middleware/authMiddleware";
-// const jwt = require("jsonwebtoken");
 
 const router = Router();
 
@@ -21,9 +18,5 @@ router.post("/request-nonce", requestNonceController);
 router.post("/verify-signature", verifySignatureController);
 router.post("/userInfo", registerUserInfoController);
 router.post("/baseSignup", baseSignupController);
-
-// router.post("/signin", validateSignIn, signInController);
-// router.post("/signup", signUpController);
-// router.post("/logout", logoutController);
 
 export default router;

@@ -9,38 +9,6 @@ import {
 const nonces: Record<string, string> = {};
 const jwt = require("jsonwebtoken");
 
-export const getUserStatusController = async (req: Request, res: Response) => {
-  const { walletAddress } = req.body;
-
-  if (!walletAddress) {
-    res.status(400).json({ error: "Wallet address is required" });
-    return;
-  }
-
-  try {
-    const isUser = await prisma?.user.findUnique({
-      where: {
-        walletAddress,
-      },
-      select: {
-        idToken: true,
-      }
-    });
-
-    if (isUser) {
-      res
-        .status(200)
-        .json({ message: "User already exists", isExistingUser: true, token: isUser.idToken });
-    } else {
-      console.log({ isUser });
-      res.json({ message: "User does not exist", isExistingUser: false });
-    }
-  } catch (error) {
-    console.error("Error checking user status:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-};
-
 export const loginWithWalletController = async (
   req: Request,
   res: Response
@@ -59,6 +27,56 @@ export const loginWithWalletController = async (
   } catch (error) {
     console.error("Login/Register Error:", error);
     res.status(500).json({ error: "An error occurred during login/register" });
+  }
+};
+
+export const getUserStatusController = async (req: Request, res: Response) => {
+  const { walletAddress } = req.body;
+
+  if (!walletAddress) {
+    res.status(400).json({ error: "Wallet address is required" });
+  }
+  try {
+    const user = await prisma?.user.findUnique({
+      where: { walletAddress },
+      select: {
+        id: true,
+        idToken: true,
+        isRegistered: true,
+      },
+    });
+    // User does not exist
+    if (!user) {
+      res.status(404).json({
+        message: "User does not exist",
+        isExistingUser: false,
+      });
+      return;
+    }
+    // User exists and is registered
+    if (user?.isRegistered) {
+      res.status(200).json({
+        message: "User already registered",
+        isRegisteredUser: true,
+        token: user.idToken,
+        userId: user.id,
+      });
+
+      return;
+    }
+    // User exists but is not registered
+    res.status(200).json({
+      message: user?.idToken
+        ? "You should register"
+        : "User exists but no idToken is associated",
+      isRegisteredUser: false,
+      token: user?.idToken || null,
+      userId: user?.id,
+    });
+
+  } catch (error) {
+    console.error("Error checking user status:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
 };
 
@@ -127,31 +145,3 @@ export const baseSignupController = async (req: Request, res: Response) => {
     res.status(400).json({ message: error.message });
   }
 };
-
-// export const signInController = async (req: Request, res: Response) => {
-//   const { email, password } = req.body;
-
-//   try {
-//     const result = await signin(email, password);
-//     res.status(200).json(result);
-//   } catch (error: any) {
-//     res.status(400).json({ message: error.message });
-//   }
-// };
-
-// export const signUpController = async (req: Request, res: Response) => {
-//   const data = req.body;
-
-//   try {
-//     const result = await signup(data);
-//     console.log(result);
-//     res.status(200).json(result);
-//   } catch (error: any) {
-//     res.status(400).json({ message: error.message });
-//   }
-// };
-
-// export const logoutController = async (req: Request, res: Response) => {
-//   res.clearCookie("token");
-//   res.status(200).json({ message: "Logged out successfully" });
-// };

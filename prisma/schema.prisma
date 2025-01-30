@@ -32,6 +32,7 @@ model User {
   socialsId     Int?
   socials       Socials? @relation(fields: [socialsId], references: [id], map: "User_Socials_fkey")
   auctions      Auction[]
+  isRegistered  Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -117,8 +118,8 @@ model Auction {
   start_time        String
   timezone          String
   live_duration     Int
-  bidding_duration  BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
   biddingDurationId Int
+  bidding_duration  BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
   reminders         Reminder[]
   assets            Asset[]
   groups            Group[]

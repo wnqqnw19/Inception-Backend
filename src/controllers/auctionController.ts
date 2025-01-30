@@ -1,6 +1,22 @@
-import { AuctionService } from "../services/auctionService";
+import { AuctionService, createNftForSale } from "../services/auctionService";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { ethers } from "ethers";
+import { AnyCnameRecord } from "dns";
+
+const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
+const privateKey = process.env.PRIVATE_KEY || "";
+const wallet = new ethers.Wallet(privateKey, provider);
+
+const contractABI = require("../utils/contractABI.json");
+const contractAddress = process.env.CONTRACT_ADDRESS || "";
+const contract = new ethers.Contract(contractAddress, contractABI, wallet);
+
+const baseMetadataURI = "https://gateway.pinata.cloud/ipfs";
+// How to get data from pinata using cid
+// https://gateway.pinata.cloud/ipfs/<CID>
+// const nftCID = "";
+// const metadataURI = `${baseMetaDataURI}/${nftCID}`;
 
 type newGroup = {
   groupId: number;
@@ -11,6 +27,12 @@ type newGroup = {
 type Data = {
   auctionId: number;
   video_type: number;
+  video_content: string;
+  firstName: string;
+  lastName: string;
+  start_date: string;
+  start_time: string;
+  timezone: string;
   live_duration: number;
   bidding_duration: {
     value: number;
@@ -104,7 +126,15 @@ export const createAuctionController = async (req: Request, res: Response) => {
       reminders,
     } = req.body;
 
+    console.log("------ process in creating auction ------------");
     console.log(JSON.stringify(req.body, null, 2));
+    console.log("------ process in creating auction ------------");
+
+    const parseUserId = parseInt(userId, 10);
+    if (isNaN(parseUserId)) {
+      res.status(400).json({ error: "Invalid user Id" });
+      return;
+    }
 
     const biddingDurationRecord = await prisma.biddingDuration.create({
       data: {
@@ -115,7 +145,7 @@ export const createAuctionController = async (req: Request, res: Response) => {
 
     const auction = await prisma.auction.create({
       data: {
-        userId: userId,
+        userId: parseUserId,
         token: token,
         userWalletAddress: walletAddress,
         video_type: videoType,
@@ -126,12 +156,11 @@ export const createAuctionController = async (req: Request, res: Response) => {
         timezone: timeZone,
         live_duration: liveDuration,
         biddingDurationId: biddingDurationRecord.id,
-        status: 'PENDING'
+        status: "PENDING",
       },
     });
 
     for (const group of groups) {
-      console.log(group.groupId);
       const groupRecord = await prisma.group.create({
         data: {
           groupId: group.groupId?.toString() || "1",
@@ -248,19 +277,19 @@ export const getAssetsForSummaryController = async (
       },
       auction: asset.auction
         ? {
-          token: asset.auction.token,
-          video_type: asset.auction.video_type,
-          video_content: asset.auction.video_content,
-          sub_content: asset.auction.sub_content,
-          start_date: asset.auction.start_date,
-          start_time: asset.auction.start_time,
-          timezone: asset.auction.timezone,
-          live_duration: asset.auction.live_duration,
-          bidding_duration: {
-            value: asset.auction.bidding_duration?.value,
-            unit: asset.auction.bidding_duration?.unit,
-          },
-        }
+            token: asset.auction.token,
+            video_type: asset.auction.video_type,
+            video_content: asset.auction.video_content,
+            sub_content: asset.auction.sub_content,
+            start_date: asset.auction.start_date,
+            start_time: asset.auction.start_time,
+            timezone: asset.auction.timezone,
+            live_duration: asset.auction.live_duration,
+            bidding_duration: {
+              value: asset.auction.bidding_duration?.value,
+              unit: asset.auction.bidding_duration?.unit,
+            },
+          }
         : null,
     }));
 
@@ -400,7 +429,6 @@ export const getAssetsForAuctionController = async (
   req: Request,
   res: Response
 ) => {
-  console.log("=======")
   try {
     const assets = await prisma.asset.findMany({
       where: {
@@ -417,12 +445,11 @@ export const getAssetsForAuctionController = async (
         auction: {
           include: {
             bidding_duration: true,
+            user: true,
           },
         },
       },
     });
-
-    console.log(JSON.stringify(assets, null, 2))
 
     if (assets.length === 0) {
       res.status(400).json({ message: "No assets for Auction" });
@@ -433,6 +460,12 @@ export const getAssetsForAuctionController = async (
         auctionId: asset.auctionId,
         live_duration: asset.auction?.live_duration,
         video_type: asset.auction?.video_type,
+        video_content: asset.auction?.video_content,
+        firstName: asset.auction?.user?.firstName,
+        lastName: asset.auction?.user?.lastName,
+        start_date: asset.auction?.start_date,
+        start_time: asset.auction?.start_time,
+        timezone: asset.auction?.timezone,
         bidding_duration: {
           value: asset.auction?.bidding_duration.value || 0,
           unit: asset.auction?.bidding_duration?.unit || "",
@@ -440,6 +473,7 @@ export const getAssetsForAuctionController = async (
         groups: [
           {
             groupId: asset.groupId,
+            priceType: asset.group?.priceType,
             price: asset.group?.price || "",
             asset: [{ id: asset.id }],
           },
@@ -455,6 +489,12 @@ export const getAssetsForAuctionController = async (
           acc.push({
             auctionId: current.auctionId,
             video_type: current.video_type || 0,
+            video_content: current.video_content,
+            firstName: current.firstName,
+            lastName: current.lastName,
+            start_date: current.start_date,
+            start_time: current.start_time,
+            timezone: current.timezone,
             live_duration: current.live_duration || 0,
             bidding_duration: current.bidding_duration,
             groups: current.groups || [],
@@ -475,6 +515,7 @@ export const getAssetsForAuctionController = async (
       []
     );
 
+    console.log(JSON.stringify(result, null, 2));
     res.status(200).json({ data: result });
   } catch (error: any) {
     console.error("Error fetching assets:", error.message);
@@ -482,7 +523,10 @@ export const getAssetsForAuctionController = async (
   }
 };
 
-export const getStartDateOfAuctionController = async (req: Request, res: Response) => {
+export const getStartDateOfAuctionController = async (
+  req: Request,
+  res: Response
+) => {
   try {
     const { token } = req.body;
 
@@ -513,5 +557,114 @@ export const getStartDateOfAuctionController = async (req: Request, res: Respons
   } catch (error: any) {
     console.error("Error fetching start date:", error.message);
     res.status(500).json({ error: "Failed to fetch start date" });
+  }
+};
+
+export const buyNFTController = async (req: Request, res: Response) => {
+  const { saleId, finalMetadataURI } = req.body;
+  try {
+    const tx = await contract.buyNFT(saleId, finalMetadataURI, {
+      value: ethers.parseEther("price"),
+    });
+
+    await tx.wait();
+    res.status(200).json({ success: true, txHash: tx.hash });
+  } catch (error: any) {
+    console.log("Error buying NFT:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+export const getAuctionDetailsController = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const auctionId = parseInt(req.params.auctionId, 10);
+
+    console.log("AuctionId:", auctionId);
+    if (isNaN(auctionId)) {
+      res.status(400).json({ message: "Invalid Auction Id" });
+    }
+
+    const auction = await contract.auctions(auctionId);
+    if (!auction.isActive) {
+      res.status(404).json({ message: "Auction is not active" });
+    }
+
+    res.json({
+      auctionId,
+      minBid: ethers.formatEther(auction.minBid),
+      highestBid: ethers.formatEther(auction.highestBid),
+      highestBidder: auction.highestBidder,
+      endTime: auction.endTime,
+      isActive: auction.isActive,
+    });
+  } catch (error: any) {
+    console.error("Error fetching auction details:", error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const placeBidController = async (req: Request, res: Response) => {
+  try {
+    const { auctionId, bidAmount, bidderWallet } = req.body;
+
+    if (isNaN(auctionId)) {
+      res.status(400).json({ message: "Invalid Auction Id" });
+    }
+
+    const auction = await contract.auctions(auctionId);
+    if (!auction.isActive) {
+      res.status(404).json({ message: "Auction is not active" });
+    }
+
+    const tx = await contract.placeBid(auctionId, {
+      value: ethers.formatEther(bidAmount),
+      from: bidderWallet,
+    });
+
+    await tx.wait();
+
+    res.json({ success: true, txHash: tx.hash });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const endAuctionController = async (req: Request, res: Response) => {
+  try {
+    const { auctionId, finalMetadataURI } = req.body;
+    const tx = await contract.endAuction(auctionId, finalMetadataURI);
+    await tx.wait();
+
+    res.json({ success: true, txHash: tx.hash });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const highestBidController = async (req: Request, res: Response) => {
+  try {
+    const auctionId = parseInt(req.params.auctionId, 10);
+    const auction = await contract.auctions(auctionId);
+
+    res.json({ highestBid: ethers.formatEther(auction.highestBid) });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const withdrawRefundsController = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const tx = await contract.withdrawRefunds();
+    await tx.wait();
+
+    res.json({ success: true, txHash: tx.hash });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
   }
 };
