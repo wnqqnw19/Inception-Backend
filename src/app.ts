@@ -4,12 +4,13 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes";
 import auctionRoutes from "./routes/auctionRoutes";
 import streamRoutes from "./routes/streamRoutes";
-
+import path from "path";
 dotenv.config();
 const app = express();
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use("/api/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // app.use(cors({
 //     origin: 'https://inceptiontest.vercel.app',

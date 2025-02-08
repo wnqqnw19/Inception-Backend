@@ -127,6 +127,9 @@ model Auction {
   status            AuctionStatus
   userId            Int
   user              User @relation(fields: [userId], references: [id]) 
+  mediaUrl          String?
+  mediaType         String?
+  isLive            Boolean       @default(false)
 }
 
 model Reminder {
@@ -160,4 +163,16 @@ enum AuctionStatus {
   ACTIVE
   COMPLETED
   CANCELED
+}
+
+model AuctionNFT {
+  id              Int @id @default(autoincrement())
+  auctionId       Int @unique
+  minBid          String?
+  endTime         String?
+  metadataURI     String?
+  highestBidder   String?
+  highestBid      String?
+  bidderNum       Int
+  status          AuctionStatus
 }

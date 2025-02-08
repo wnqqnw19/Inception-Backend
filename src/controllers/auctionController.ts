@@ -1,8 +1,10 @@
-import { AuctionService, createNftForSale } from "../services/auctionService";
+import { AuctionService } from "../services/auctionService";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { ethers } from "ethers";
-import { AnyCnameRecord } from "dns";
+
+import fs from "fs";
+import path from "path";
 
 const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
 const privateKey = process.env.PRIVATE_KEY || "";
@@ -55,6 +57,7 @@ type Asset = {
 type UpcomingGroup = {
   groupId: string | number;
   priceType: string;
+  priceUnit: string;
   price: string;
   wallets: { address: string; percentage: string }[];
   asset: Asset[];
@@ -356,6 +359,7 @@ export const getDataForUpcomingController = async (
         {
           groupId: asset.group?.groupId || 0,
           priceType: asset.group?.priceType || "",
+          priceUnit: asset.group?.priceUnit || "",
           price: asset.group?.price || "",
           wallets:
             asset.group?.wallets.map((wallet: any) => ({
@@ -473,6 +477,7 @@ export const getAssetsForAuctionController = async (
         groups: [
           {
             groupId: asset.groupId,
+            priceUnit: asset.group?.priceUnit,
             priceType: asset.group?.priceType,
             price: asset.group?.price || "",
             asset: [{ id: asset.id }],
@@ -666,5 +671,46 @@ export const withdrawRefundsController = async (
     res.json({ success: true, txHash: tx.hash });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+export const uploadAuctionMediaController = async (req, res) => {
+  try {
+    const { auctionId, fileType } = req.body;
+    console.log({ auctionId });
+    const mediaUrl = `/uploads/${req.file?.filename}`;
+    const mediaType = fileType.startsWith("video") ? "video" : "image";
+
+    const aucId = parseInt(auctionId);
+
+    await prisma.auction.update({
+      where: { id: aucId },
+      data: { mediaUrl, mediaType },
+    });
+    res.json({ success: true, mediaUrl: mediaUrl, mediaType: mediaUrl });
+  } catch (error) {
+    console.error("Upload Error:", error);
+    res.status(500).json({ success: false, error: "Upload failed" });
+  }
+};
+
+export const getAuctionDataController = async (req, res) => {
+  try {
+    const aucId = parseInt(req.params.auctionId);
+    const auction = await prisma.auction.findUnique({
+      where: { id: aucId },
+    });
+
+    if (!auction) {
+      return res
+        .status(404)
+        .json({ success: false, error: "Auction not found" });
+    }
+
+    const { mediaUrl, mediaType, isLive } = auction;
+
+    res.json({ mediaUrl, mediaType, isLive });
+  } catch (error) {
+    res.status(500).json({ success: false, error: "Failed to fetch auction" });
   }
 };

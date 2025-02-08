@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "AuctionNFT" ALTER COLUMN "minBid" SET DATA TYPE TEXT;
