@@ -1,0 +1,8 @@
+-- DropForeignKey
+ALTER TABLE "NFTAuction" DROP CONSTRAINT "NFTAuction_nftId_fkey";
+
+-- AlterTable
+ALTER TABLE "NFTAuction" ALTER COLUMN "nftId" DROP NOT NULL;
+
+-- AddForeignKey
+ALTER TABLE "NFTAuction" ADD CONSTRAINT "NFTAuction_nftId_fkey" FOREIGN KEY ("nftId") REFERENCES "NFT"("id") ON DELETE SET NULL ON UPDATE CASCADE;

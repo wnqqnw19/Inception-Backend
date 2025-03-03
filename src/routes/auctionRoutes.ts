@@ -2,18 +2,27 @@ import { Router } from "express";
 import {
   buyNFTController,
   createAuctionController,
-  endAuctionController,
+  // endAuctionController,
   getAssetsForAuctionController,
   getAssetsForSummaryController,
-  getAuctionDetailsController,
+  // getAuctionDetailsController,
   getDataForUpcomingController,
-  getStartDateOfAuctionController,
-  highestBidController,
-  placeBidController,
+  // getStartDateOfAuctionController,
+  // highestBidController,
+  // placeBidController,
   saveOptionalListItemsController,
-  withdrawRefundsController,
+  // withdrawRefundsController,
   uploadAuctionMediaController,
-  getAuctionDataController
+  getAuctionDataController,
+  getAllAuctionNFTsController,
+  getAuctionNFTByIdController,
+  getStartDateForAuctionController,
+  saveNFTForAuctionController,
+  getNFTsForBidderController,
+  getNFTsForCreatorController,
+  getAuctionResultsController,
+  getAuctionWinnerController,
+  saveLiveVideoIpfsUrlController,
 } from "../controllers/auctionController";
 import path from "path";
 import fs from 'fs'
@@ -35,6 +44,7 @@ const storage = multer.diskStorage({
     cb(null, Date.now() + path.extname(file.originalname));
   },
 });
+
 export const upload = multer({ storage });
 
 router.post("/saveAssets", createAuctionController);
@@ -42,7 +52,8 @@ router.post("/saveOptionalListItem", saveOptionalListItemsController);
 router.post("/getAssetsForSummary", getAssetsForSummaryController);
 router.post("/getDataForUpcoming", getDataForUpcomingController);
 router.get("/getAssetForAuction", getAssetsForAuctionController);
-router.post("/getStartDateOfAuction", getStartDateOfAuctionController);
+router.get("/getAuctionStartInfo", getStartDateForAuctionController)
+// router.post("/getStartDateOfAuction", getStartDateOfAuctionController);
 
 router.post(
   "/uploadMedia",
@@ -51,12 +62,24 @@ router.post(
 );
 
 // router.get("/:auctionId", getAuctionDetailsController);
-router.get("/:auctionId", getAuctionDataController);
+// router.get("/:auctionId", getAuctionDataController);
+router.get("/getNFTsForBidder", getNFTsForBidderController);
+router.get("/getNFTsForCreator", getNFTsForCreatorController);
 
-router.post("/placeBid", placeBidController);
-router.post("/endAuction", endAuctionController);
-router.get("/highestBid/:auctionId", highestBidController);
-router.post("/withdrawRefunds", withdrawRefundsController);
+router.get("/getAllAuctionNFTs", getAllAuctionNFTsController);
+router.get("/NftTokenId/:auctionId", getAuctionNFTByIdController);
+router.post("/saveNFTForAuction", saveNFTForAuctionController);
+router.post("/saveLiveVideoIpfsUrl", saveLiveVideoIpfsUrlController);
+
+router.get("/getAuctionResults", getAuctionResultsController)
+router.post("/getAuctionWinner/", getAuctionWinnerController)
+
+
+
+// router.post("/placeBid", placeBidController);
+// router.post("/endAuction", endAuctionController);
+// router.get("/highestBid/:auctionId", highestBidController);
+// router.post("/withdrawRefunds", withdrawRefundsController);
 
 router.post("/buyNFT", buyNFTController);
 

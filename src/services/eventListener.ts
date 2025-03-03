@@ -1,5 +1,7 @@
 import { ethers } from "ethers";
 import { AuctionService } from "./auctionService";
+import { BlockchainEventType, emitBlockchainEvent } from "./webSocketService";
+
 const contractABI = require("../utils/contractABI.json");
 
 const provider = new ethers.JsonRpcProvider(process.env.BLOCKCHAIN_RPC_URL);
@@ -21,32 +23,34 @@ async function checkEvents(fromBlock: number) {
       fromBlock = currentBlock;
     const toBlock = currentBlock;
 
-    console.log(`Checking events at block ${currentBlock}`);
-
     // Check for AuctionCreated events
     const auctionFilter = contract.filters.AuctionCreated();
-    console.log("auctionFilter:", auctionFilter);
     const auctionEvents = await contract.queryFilter(auctionFilter, fromBlock, toBlock);
     for (const event of auctionEvents) {
       if (!('args' in event)) continue; // Skip if event doesn't have args
       const { auctionId, minBid, endTime, metadataURI } = event.args;
-
-      console.log("auction created Id:", auctionId);
+      const endTimeDate = new Date(parseInt(endTime.toString()) * 1000);
 
       try {
-        await AuctionService.createAuction({
-          auctionId: Number(auctionId),
+        const auctionData = {
+          tokenId: Number(auctionId),
           minBid: minBid.toString(),
-          endTime: endTime.toString(),
+          endTime: endTimeDate,
           metadataURI,
           isActive: true,
+        };
+        
+        await AuctionService.createAuction(auctionData);
+        
+        // Emit websocket event
+        emitBlockchainEvent({
+          eventType: BlockchainEventType.AUCTION_CREATED,
+          data: auctionData
         });
       } catch(dbError) {
         console.error(`Database error while saving auction ${auctionId}:`, dbError);
         await new Promise((resolve) => setTimeout(resolve, 5000));
       }
-
-
     }
 
     // Check for HighestBidIncrement events
@@ -54,14 +58,28 @@ async function checkEvents(fromBlock: number) {
     const bidEvents = await contract.queryFilter(bidFilter, fromBlock, toBlock);
     for (const event of bidEvents) {
       if (!('args' in event)) continue; // Skip if event doesn't have args
+      console.log("Event args:", event.args);
       const { auctionId, bidder, amount } = event.args;
       console.log("highest bid amount:", amount);
 
-      await AuctionService.updateAuction({
-        auctionId: Number(auctionId),
-        highestBid: Number(amount),
-        highestBidder: bidder,
-      });
+      try {
+        const bidData = {
+          auctionId: auctionId.toString(),
+          highestBid: amount.toString(),
+          highestBidder: bidder,
+        };
+        
+        console.log("BidData is eventListener:", {bidData})
+        await AuctionService.updateAuction(bidData);
+        
+        emitBlockchainEvent({
+          eventType: BlockchainEventType.BID_PLACED,
+          data: bidData
+        });
+      } catch (dbError) {
+        console.error(`Database error while saving bid for auction ${auctionId}:`, dbError);
+        await new Promise(resolve => setTimeout(resolve, 5000));
+      }
     }
 
     // Check for AuctionEnded events
@@ -70,12 +88,26 @@ async function checkEvents(fromBlock: number) {
     for (const event of endEvents) {
       if (!('args' in event)) continue; // Skip if event doesn't have args
       const { auctionId, winner, amount, finalMetadataURI } = event.args;
-      await AuctionService.endAuction({
-        auctionId: Number(auctionId),
-        winner,
-        finalMetadataURI,
-        isActive: false,
-      });
+      try {
+        const endData = {
+          auctionId: Number(auctionId),
+          winner,
+          winningBidId: amount.toString(),
+          finalMetadataURI,
+          isActive: false,
+        };
+        
+        await AuctionService.endAuction(endData);
+        
+        // Emit websocket event
+        emitBlockchainEvent({
+          eventType: BlockchainEventType.AUCTION_ENDED,
+          data: endData
+        });
+      } catch (dbError) {
+        console.error(`Database error while ending auction ${auctionId}:`, dbError);
+        await new Promise(resolve => setTimeout(resolve, 5000));
+      }
     }
 
    return toBlock;

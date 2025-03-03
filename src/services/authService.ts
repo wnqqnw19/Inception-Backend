@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+const jwt = require("jsonwebtoken");
 
 export const loginWithWallet = async (data: {
   name: string;
@@ -9,47 +10,106 @@ export const loginWithWallet = async (data: {
   walletAddress: string;
 }) => {
   try {
-    const { name, idToken, email, profileImage, verifierId, walletAddress } =
-      data;
-
-    console.log("Email:", email);
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [{ idToken }, { walletAddress }, { email }],
-      },
+    const { name, idToken, email, profileImage, verifierId, walletAddress } = data;
+    
+    console.log("Login/Register Attempt:", { 
+      walletAddress, 
+      email, 
+      idToken 
     });
 
-    const existingWalletUser = await prisma.user.findUnique({
-      where: { walletAddress },
-    });
+    // Check for existing user by email
+    if (email) {
+      const existingEmailUser = await prisma.user.findUnique({
+        where: { email },
+      });
 
-    if (existingUser || existingWalletUser)
-      return {
-        message: "User already exists",
-        userId: existingUser?.id,
-        isExistingUser: true,
-      };
+      if (existingEmailUser) {
+        console.log("User with this email already exists:", existingEmailUser.id);
+        return {
+          message: "Email already in use",
+          userId: existingEmailUser.id,
+          isExistingUser: true,
+        };
+      }
+    }
 
+    // Check for existing user by idToken
+    if (idToken) {
+      const existingIdTokenUser = await prisma.user.findUnique({
+        where: { idToken },
+      });
+      
+      if (existingIdTokenUser) {
+        console.log("User with this ID Token already exists:", existingIdTokenUser.id);
+        return {
+          message: "User already exists",
+          userId: existingIdTokenUser.id,
+          isExistingUser: true,
+        };
+      }
+    }
+
+    // Check for existing user by wallet address
+    if (walletAddress) {
+      const token = jwt.sign({ walletAddress }, process.env.JWT_SECRET, {
+        expiresIn: "1h",
+      });
+      const existingWalletUser = await prisma.user.findUnique({
+        where: { walletAddress },
+      });
+
+      if (existingWalletUser) {
+        console.log("User with this wallet address already exists:", existingWalletUser.id);
+        return {
+          message: "Wallet address already in use",
+          userId: existingWalletUser.id,
+          token: token,
+          isExistingUser: true,
+        };
+      }
+    }
+
+    // Create new user with optional fields
     const newUser = await prisma.user.create({
       data: {
-        idToken: idToken,
-        username: name || "",
-        email: email || "",
-        walletAddress: walletAddress,
-        profileImage: profileImage,
-        verifierId: verifierId,
-      },
+        idToken: idToken || undefined,
+        username: name || undefined,
+        email: email || undefined,
+        walletAddress: walletAddress || undefined,
+        profileImage: profileImage || undefined,
+        verifierId: verifierId || undefined,
+        isRegistered: true
+      }
     });
+    const token = jwt.sign({ walletAddress }, process.env.JWT_SECRET, {
+      expiresIn: "1h",
+    });
+
+    console.log("New user created:", newUser);
 
     return {
       message: "User registered successfully",
       user: newUser,
       userId: newUser.id,
       isLoggedIn: true,
+      isNewUser: true,
+      token: token
     };
+
   } catch (error) {
     console.error("Error during login/register:", error);
-    throw new Error("Failed to log in or register user");
+    
+    // Handle specific Prisma unique constraint errors
+    if (error.code === 'P2002') {
+      return {
+        message: "A user with these credentials already exists",
+        isError: true,
+        errorDetails: error.meta
+      };
+    }
+
+    throw new Error(`Failed to log in or register user: ${error.message}`);
   }
 };
 
@@ -134,7 +194,9 @@ export const baseSignup = async (data: any) => {
       },
     });
 
-    return updatedUser;
+    const creator_name = updatedUser.firstName + " " + updatedUser.lastName;
+
+    return { isRegistered: true, creator_name };
   } catch (error: any) {
     console.error("Error updating user information:", error.message);
     throw new Error(error.message || "Failed to update user information.");
@@ -153,4 +215,3 @@ export const getUserByWalletAddress = async (walletAddress: string) => {
     throw new Error("Failed to fetch user");
   }
 };
-

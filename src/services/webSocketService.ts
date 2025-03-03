@@ -3,12 +3,23 @@ import http from "http";
 
 let io: Server | null = null;
 
-const chatVisibilityState: { [auctionId: string]: boolean } = {}
+const chatVisibilityState: { [auctionId: string]: boolean } = {};
+
+export enum BlockchainEventType {
+  AUCTION_CREATED = "AUCTION_CREATED",
+  BID_PLACED = "BID_PLACED",
+  AUCTION_ENDED = "AUCTION_ENDED",
+}
+
+export interface BlockchainEventData {
+  eventType: BlockchainEventType;
+  data: any;
+}
 
 const initializeWebSocket = (server: http.Server) => {
   io = new Server(server);
 
-  console.log("----- initial websocket -----")
+  console.log("----- initial websocket -----");
 
   io.on("connection", (socket) => {
     socket.on("createdRoom", (roomName: string) => {
@@ -23,11 +34,16 @@ const initializeWebSocket = (server: http.Server) => {
     });
 
     socket.on("joinAuction", (auctionId: string) => {
+      socket.join(`auction_${auctionId}`);
       socket.emit('chatVisibilityChanged', {
         auctionId,
         isNotAllowChat: chatVisibilityState[auctionId] || true,
       });
     })
+
+    socket.on('leaveAuction', (auctionId: string) => {
+      socket.leave(`auction_${auctionId}`);
+    });
 
     socket.on('toggleChat', ({ auctionId, isNotAllowChat }) => {
       console.log("toggle chat");
@@ -56,4 +72,33 @@ const getIO = () => {
   return io;
 };
 
-export { initializeWebSocket, getIO };
+// Emit blockchain events to connected clients
+const emitBlockchainEvent = (eventData: BlockchainEventData) => {
+  const io = getIO();
+  
+  console.log(`Emitting blockchain event: ${eventData.eventType}`, eventData.data);
+  
+  switch (eventData.eventType) {
+    case BlockchainEventType.AUCTION_CREATED:
+      io.emit('blockchain:auctionCreated', eventData.data);
+      break;
+    
+    case BlockchainEventType.BID_PLACED:
+      const { auctionId } = eventData.data;
+      // Emit to specific auction room and globally
+      io.to(`auction_${auctionId}`).emit('blockchain:bidPlaced', eventData.data);
+      io.emit('blockchain:bidPlaced', eventData.data);
+      break;
+    
+    case BlockchainEventType.AUCTION_ENDED:
+      const { auctionId: endedAuctionId } = eventData.data;
+      io.to(`auction_${endedAuctionId}`).emit('blockchain:auctionEnded', eventData.data);
+      io.emit('blockchain:auctionEnded', eventData.data);
+      break;
+    
+    default:
+      console.warn('Unknown blockchain event type:', eventData.eventType);
+  }
+};
+
+export { initializeWebSocket, getIO, emitBlockchainEvent };

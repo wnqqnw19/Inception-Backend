@@ -52,6 +52,7 @@ type Asset = {
   term: string;
   copyright: string;
   royalty: string;
+  royaltyId: number; // Add this line to the type definition
 };
 
 type UpcomingGroup = {
@@ -131,7 +132,7 @@ export const createAuctionController = async (req: Request, res: Response) => {
 
     console.log("------ process in creating auction ------------");
     console.log(JSON.stringify(req.body, null, 2));
-    console.log("------ process in creating auction ------------");
+    console.log("------  ------------");
 
     const parseUserId = parseInt(userId, 10);
     if (isNaN(parseUserId)) {
@@ -145,7 +146,7 @@ export const createAuctionController = async (req: Request, res: Response) => {
         unit: biddingDuration.unit,
       },
     });
-
+    console.log("------  Bidding Duration Created ----------- ID:", biddingDurationRecord.id,);
     const auction = await prisma.auction.create({
       data: {
         userId: parseUserId,
@@ -160,6 +161,9 @@ export const createAuctionController = async (req: Request, res: Response) => {
         live_duration: liveDuration,
         biddingDurationId: biddingDurationRecord.id,
         status: "PENDING",
+      },
+      include: {
+        bidding_duration: true,
       },
     });
 
@@ -280,19 +284,19 @@ export const getAssetsForSummaryController = async (
       },
       auction: asset.auction
         ? {
-            token: asset.auction.token,
-            video_type: asset.auction.video_type,
-            video_content: asset.auction.video_content,
-            sub_content: asset.auction.sub_content,
-            start_date: asset.auction.start_date,
-            start_time: asset.auction.start_time,
-            timezone: asset.auction.timezone,
-            live_duration: asset.auction.live_duration,
-            bidding_duration: {
-              value: asset.auction.bidding_duration?.value,
-              unit: asset.auction.bidding_duration?.unit,
-            },
-          }
+          token: asset.auction.token,
+          video_type: asset.auction.video_type,
+          video_content: asset.auction.video_content,
+          sub_content: asset.auction.sub_content,
+          start_date: asset.auction.start_date,
+          start_time: asset.auction.start_time,
+          timezone: asset.auction.timezone,
+          live_duration: asset.auction.live_duration,
+          bidding_duration: {
+            value: asset.auction.bidding_duration?.value,
+            unit: asset.auction.bidding_duration?.unit,
+          },
+        }
         : null,
     }));
 
@@ -528,40 +532,108 @@ export const getAssetsForAuctionController = async (
   }
 };
 
-export const getStartDateOfAuctionController = async (
-  req: Request,
-  res: Response
-) => {
+// export const getStartDateOfAuctionController = async (
+//   req: Request,
+//   res: Response
+// ) => {
+//   try {
+//     const { token } = req.body;
+
+//     if (!token) {
+//       res.status(400).json({ error: "Token is required" });
+//       return;
+//     }
+
+//     const auction = await prisma.auction.findFirst({
+//       where: { token },
+//       select: {
+//         start_date: true,
+//         start_time: true,
+//         timezone: true,
+//       },
+//     });
+
+//     if (!auction) {
+//       res.status(404).json({ error: "Auction not found" });
+//       return;
+//     }
+
+//     res.status(200).json({
+//       start_date: auction.start_date,
+//       start_time: auction.start_time,
+//       timezone: auction.timezone,
+//     });
+//   } catch (error: any) {
+//     console.error("Error fetching start date:", error.message);
+//     res.status(500).json({ error: "Failed to fetch start date" });
+//   }
+// };
+
+export const getStartDateForAuctionController = async (req: Request, res: Response) => {
   try {
-    const { token } = req.body;
+    const result = await AuctionService.getAllAuctionTimeDetails();
 
-    if (!token) {
-      res.status(400).json({ error: "Token is required" });
+    if (!result.success) {
+      res.status(500).json(result);
       return;
     }
 
-    const auction = await prisma.auction.findFirst({
-      where: { token },
-      select: {
-        start_date: true,
-        start_time: true,
-        timezone: true,
-      },
-    });
+    res.status(200).json(result);
 
-    if (!auction) {
-      res.status(404).json({ error: "Auction not found" });
+  } catch (error) {
+    console.error('Error in getStartDateOfAuctionController:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message
+    });
+    return;
+  }
+};
+
+export const getNFTsForBidderController = async (req: Request, res: Response) => {
+  console.log('getNFTsForBidderController called');
+  try {
+    const result = await AuctionService.getNFTsForBidderServices();
+
+    if (!result.success) {
+      res.status(500).json(result);
       return;
     }
 
-    res.status(200).json({
-      start_date: auction.start_date,
-      start_time: auction.start_time,
-      timezone: auction.timezone,
+    res.status(200).json(result);
+
+  } catch (error) {
+    console.error('Error in getNFTsForBidderController:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message
     });
-  } catch (error: any) {
-    console.error("Error fetching start date:", error.message);
-    res.status(500).json({ error: "Failed to fetch start date" });
+    return;
+  }
+};
+
+
+export const getNFTsForCreatorController = async (req: Request, res: Response) => {
+  try {
+    const result = await AuctionService.getNFTsForCreatorServices();
+
+    if (!result.success) {
+      res.status(500).json(result);
+      return;
+    }
+
+    res.status(200).json(result);
+
+  } catch (error) {
+    console.error('Error in getNFTsForCreatorController:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message
+    });
+    return;
   }
 };
 
@@ -611,68 +683,85 @@ export const getAuctionDetailsController = async (
   }
 };
 
-export const placeBidController = async (req: Request, res: Response) => {
-  try {
-    const { auctionId, bidAmount, bidderWallet } = req.body;
+// export const placeBidController = async (req: Request, res: Response) => {
+//   try {
+//     const { auctionId, bidAmount, bidderWallet } = req.body;
 
-    if (isNaN(auctionId)) {
-      res.status(400).json({ message: "Invalid Auction Id" });
-    }
+//     if (isNaN(auctionId)) {
+//       res.status(400).json({ message: "Invalid Auction Id" });
+//     }
 
-    const auction = await contract.auctions(auctionId);
-    if (!auction.isActive) {
-      res.status(404).json({ message: "Auction is not active" });
-    }
+//     const auction = await contract.auctions(auctionId);
+//     if (!auction.isActive) {
+//       res.status(404).json({ message: "Auction is not active" });
+//     }
 
-    const tx = await contract.placeBid(auctionId, {
-      value: ethers.formatEther(bidAmount),
-      from: bidderWallet,
-    });
+//     const tx = await contract.placeBid(auctionId, {
+//       value: ethers.formatEther(bidAmount),
+//       from: bidderWallet,
+//     });
 
-    await tx.wait();
+//     await tx.wait();
 
-    res.json({ success: true, txHash: tx.hash });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-};
+//     res.json({ success: true, txHash: tx.hash });
+//   } catch (error: any) {
+//     res.status(500).json({ error: error.message });
+//   }
+// };
 
-export const endAuctionController = async (req: Request, res: Response) => {
-  try {
-    const { auctionId, finalMetadataURI } = req.body;
-    const tx = await contract.endAuction(auctionId, finalMetadataURI);
-    await tx.wait();
+// export const endAuctionController = async (req: Request, res: Response) => {
+//   try {
+//     const { auctionId, finalMetadataURI } = req.body;
 
-    res.json({ success: true, txHash: tx.hash });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-};
+//     // First call the smart contract
+//     const tx = await contract.endAuction(auctionId, finalMetadataURI);
+//     await tx.wait();
 
-export const highestBidController = async (req: Request, res: Response) => {
-  try {
-    const auctionId = parseInt(req.params.auctionId, 10);
-    const auction = await contract.auctions(auctionId);
+//     // Then update our database
+//     const auctionService = new AuctionService();
+//     const result = await auctionService.endAuction({ auctionId, finalMetadataURI });
 
-    res.json({ highestBid: ethers.formatEther(auction.highestBid) });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-};
+//     if (!result.success) {
+//       return res.status(400).json(result);
+//     }
 
-export const withdrawRefundsController = async (
-  req: Request,
-  res: Response
-) => {
-  try {
-    const tx = await contract.withdrawRefunds();
-    await tx.wait();
+//     res.json({ 
+//       ...result,
+//       txHash: tx.hash 
+//     });
+//   } catch (error: any) {
+//     const status = error.message.includes('not found') ? 404 : 500;
+//     res.status(status).json({ 
+//       success: false, 
+//       error: error.message 
+//     });
+//   }
+// };
 
-    res.json({ success: true, txHash: tx.hash });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-};
+// export const highestBidController = async (req: Request, res: Response) => {
+//   try {
+//     const auctionId = parseInt(req.params.auctionId, 10);
+//     const auction = await contract.auctions(auctionId);
+
+//     res.json({ highestBid: ethers.formatEther(auction.highestBid) });
+//   } catch (error: any) {
+//     res.status(500).json({ error: error.message });
+//   }
+// };
+
+// export const withdrawRefundsController = async (
+//   req: Request,
+//   res: Response
+// ) => {
+//   try {
+//     const tx = await contract.withdrawRefunds();
+//     await tx.wait();
+
+//     res.json({ success: true, txHash: tx.hash });
+//   } catch (error: any) {
+//     res.status(500).json({ error: error.message });
+//   }
+// };
 
 export const uploadAuctionMediaController = async (req, res) => {
   try {
@@ -714,3 +803,378 @@ export const getAuctionDataController = async (req, res) => {
     res.status(500).json({ success: false, error: "Failed to fetch auction" });
   }
 };
+
+export const getAllAuctionNFTsController = async (req: Request, res: Response) => {
+  try {
+    const auctions = await prisma.nFTAuction.findMany({
+      orderBy: { id: 'desc' }
+    });
+
+    // const auctionDetails = await prisma.auction.findMany({
+    //   where: {
+    //     id: {
+    //       in: auctions.map(auction => auction.tokenId)
+    //     }
+    //   }, 
+    //   select: {
+    //     id: true,
+    //     mediaUrl: true,
+    //     mediaType: true,
+    //     isLive: true
+    //   }
+    // })
+
+    const formattedAuctions = auctions.map((auction) => ({
+      ...auction,
+      highestBid: auction.highestBid || auction.minBid,
+      highestBidder: auction.highestBidder || null
+    }));
+
+    res.status(200).json({
+      success: true,
+      data: formattedAuctions,
+      message: "Successfully retrieved all auction NFTs"
+    });
+  } catch (error) {
+    console.error("Error fetching auction NFTs:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch auction NFTs",
+      error: error instanceof Error ? error.message : "Unknown error occurred"
+    });
+  }
+};
+
+export const getAuctionNFTByIdController = async (req: Request, res: Response) => {
+  try {
+    const aucId = req.params.auctionId;
+
+    if (!aucId) {
+      res.status(400).json({ success: false, error: "Invalid auction ID" });
+      return;
+    }
+
+    const auction_data = await prisma.nFTAuction.findUnique({
+      where: {
+        tokenId: aucId
+      },
+      select: {
+        id: true,
+        metadataURI: true
+      }
+    })
+
+    const nft_data = await prisma.nFT.findUnique({
+      where: {
+        nFTAuctionId: auction_data?.id
+      },
+      select: {
+        id: true,
+        title: true,
+        description: true
+      }
+    })
+
+    const nft_assets = await prisma.nFTAsset.findMany({
+      where: {
+        nftId: nft_data?.id
+      },
+      select: {
+        id: true,
+        type: true,
+        title: true,
+        url: true,
+        exclusivity: true,
+        transferType: true,
+        duration: true,
+        geography: true,
+        transferrability: true,
+        license: true,
+        royaltyId: true,
+        copyright: true,
+        createdAt: true,
+      }
+    })
+
+    const nft_assets_with_royalties = await Promise.all(
+      nft_assets.map(async (asset) => {
+        const royalty = await prisma.nFTRoyalty.findUnique({
+          where: {
+            id: asset.royaltyId
+          },
+          select: {
+            id: true,
+            creator: true,
+            inception: true,
+          }
+        })
+
+        return { ...asset, royalty };
+      })
+    )
+
+    const nft_additional_metadata = await prisma.additionalMetadata.findUnique({
+      where: {
+        nftId: nft_data?.id
+      },
+      select: {
+        id: true,
+        wallets: true
+      }
+    })
+
+    const nft_wallets = await prisma.nFTWallet.findMany({
+      where: {
+        additionalMetadataId: nft_additional_metadata?.id
+      },
+      select: {
+        id: true,
+        address: true,
+        percentage: true
+      }
+    })
+
+    const nft_info = {
+      id: nft_data?.id,
+      title: nft_data?.title,
+      description: nft_data?.description,
+      assets: nft_assets_with_royalties,
+      additionalMetadata: nft_additional_metadata,
+      wallets: nft_wallets
+    }
+
+    console.log("NFT Info:", nft_info);
+
+    if (!nft_info) {
+      res
+        .status(404)
+        .json({ success: false, error: "Auction NFT not found" });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: nft_info,
+      message: "Successfully retrieved auction"
+    });
+
+  } catch (error) {
+    console.error("Error fetching auction:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch auction",
+      error: error instanceof Error ? error.message : "Unknown error occurred"
+    });
+  }
+};
+
+export const saveNFTForAuctionController = async (req, res) => {
+  try {
+    if (!req.body || Object.keys(req.body).length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "Request body is empty. Make sure Content-Type is set to application/json.",
+      });
+    }
+
+    const nftData = req.body;
+    if (!nftData) {
+      res.status(400).json({
+        success: false,
+        message: "NFT data is required"
+      });
+    }
+
+    if (!nftData || !nftData.title || !nftData.description) {
+      res.status(400).json({
+        success: false,
+        message: "Title and description are required"
+      });
+    }
+
+    console.log("Saving NFT for auction:", nftData)
+    try {
+      const nftAssetsList = [];
+      const additionalMetadataList = [];
+      const nftList = [];
+
+      const latestNFT = await prisma.nFT.findFirst({
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 1,
+      });
+
+      if (!latestNFT) {
+        console.error("No NFTs found in the database.");
+        return res.status(404).json({
+          success: false,
+          message: "No NFTs found.",
+        });
+      }
+
+      const nft = await prisma.nFT.update({
+        where: {
+          id: latestNFT.id,
+        },
+        data: {
+          title: nftData.title,
+          description: nftData.description,
+          associatedArtwork: nftData.associated_artwork || null,
+        },
+        include: {
+          nftAuction: true,
+        },
+      })
+
+      // Creating royalties and nft assets
+      for (const asset of nftData.assets) {
+        const royalty = await prisma.nFTRoyalty.create({
+          data: {
+            creator: asset.royalties?.creator || "0%",
+            inception: asset.royalties?.inception || "0%",
+          },
+        });
+
+        const nftAsset = await prisma.nFTAsset.create({
+          data: {
+            type: asset.type || "",
+            title: asset.title || "",
+            url: asset.url || "",
+            exclusivity: asset.exclusivity || "",
+            transferType: asset.transferType || "",
+            duration: asset.duration || "",
+            geography: asset.geography || "",
+            transferrability: asset.transferrability || "",
+            license: asset.license || "",
+            copyright: asset.copyright || "",
+            royaltyId: royalty.id,
+            nftId: nft.id,
+          },
+          include: {
+            nFTRoyalty: true,
+            nft: true,
+          },
+        });
+
+        nftAssetsList.push(nftAsset);
+      }
+
+      // Creating additional metadata and wallets
+      const additionalMetadata = await prisma.additionalMetadata.create({
+        data: {
+          videoType: nftData.additional_metadata.video_type,
+          contentType: nftData.additional_metadata.content_type,
+          subContent: nftData.additional_metadata.sub_content || [],
+          nftId: nft.id,
+        },
+        include: {
+          nft: true,
+        },
+      });
+
+      for (const nft_wallet of nftData.additional_metadata.wallets) {
+        const nftWallet = await prisma.nFTWallet.create({
+          data: {
+            address: nft_wallet.address || "",
+            percentage: nft_wallet.percentage || "",
+            additionalMetadataId: additionalMetadata.id,
+          },
+          include: {
+            additionalMetadata: true,
+          },
+        });
+
+        additionalMetadataList.push(additionalMetadata);
+      }
+
+      nftList.push(nft);
+      console.log("------- NFTs Created -------", nftList);
+      res.status(201).json({
+        success: true,
+        data: nftList,
+      });
+    } catch (dbError) {
+      console.error("Database Error:", dbError);
+      res.status(500).json({
+        success: false,
+        message: "Failed to create NFT",
+        error: dbError.message
+      });
+    }
+  } catch (error) {
+    console.error("Server Error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: error.message
+    });
+  }
+};
+
+export const saveLiveVideoIpfsUrlController = async (req, res) => {
+  try {
+    const { nftTokenId, ipfsUrl } = req.body;
+
+    console.log("======== Saving live video IPFS URL for nftTokenId:", nftTokenId, "with IPFS URL:", ipfsUrl);
+
+    const videoIpfsUrl = await AuctionService.saveLiveVideoIpfsUrl(nftTokenId, ipfsUrl);
+    res.status(200).json({
+      success: true,
+      data: videoIpfsUrl
+    })
+
+  } catch (error) {
+    console.error("Error saving live video IPFS URL:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to save live video IPFS URL",
+      error: error.message
+    });
+  }
+}
+
+export const getAuctionResultsController = async (req: Request, res: Response) => {
+  try {
+    const auctionResults = await prisma.nFTAuction.findMany();
+    console.log("Auction Results:", auctionResults);
+    res.status(200).json({ success: true, data: auctionResults });
+  } catch (error) {
+    console.error("Error fetching auction results:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch auction results" });
+  }
+}
+
+export const getAuctionWinnerController = async (req: Request, res: Response) => {
+  try {
+    const { onwerWalletAddress, auctionId } = req.body;
+    console.log("======== Getting auction winner for onwerWalletAddress:", onwerWalletAddress, "and auctionId:", auctionId);
+
+    const auctionResults = await prisma.nFTAuction.findUnique({
+      where: { tokenId: auctionId },
+      select: {
+        id: true,
+        tokenId: true,
+        endedAt: true,
+        highestBid: true,
+        highestBidder: true,
+        metadataURI: true,
+        bids: {
+          orderBy: { amount: "desc" },
+          take: 1,
+          select: { bidder: true, amount: true },
+        },
+      },
+    });
+    console.log("Auction Results:", auctionResults);
+    if (auctionResults.highestBidder === onwerWalletAddress) {
+      res.status(200).json({ success: true, data: auctionResults });
+    } else {
+      res.status(200).json({ success: false, message: "You are not the winner" });
+    }
+  } catch (error) {
+    console.error("Error fetching auction results:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch auction results" });
+  }
+}
+

@@ -32,11 +32,14 @@ export const loginWithWalletController = async (
 
 export const getUserStatusController = async (req: Request, res: Response) => {
   const { walletAddress } = req.body;
+  console.log("getUserStatusController called with this wallet Address:", { walletAddress });
 
   if (!walletAddress) {
     res.status(400).json({ error: "Wallet address is required" });
   }
   try {
+  console.log(":::::::::::wallet Address:::::", { walletAddress });
+
     const user = await prisma?.user.findUnique({
       where: { walletAddress },
       select: {
@@ -45,6 +48,7 @@ export const getUserStatusController = async (req: Request, res: Response) => {
         isRegistered: true,
       },
     });
+    console.log("User found in database:", user);
     // User does not exist
     if (!user) {
       res.status(404).json({
@@ -61,7 +65,7 @@ export const getUserStatusController = async (req: Request, res: Response) => {
         token: user.idToken,
         userId: user.id,
       });
-
+      console.log("User already registered");
       return;
     }
     // User exists but is not registered
@@ -138,8 +142,10 @@ export const registerUserInfoController = async (
 };
 
 export const baseSignupController = async (req: Request, res: Response) => {
+  console.log("base sign up controller");
   try {
     const result = await baseSignup(req.body);
+    console.log({ result });
     res.status(200).json({ message: "Success", result });
   } catch (error: any) {
     res.status(400).json({ message: error.message });

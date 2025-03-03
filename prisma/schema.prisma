@@ -70,6 +70,32 @@ model UserListItem {
   createdAt   DateTime @default(now())
 }
 
+
+model Auction {
+  id                Int             @id @default(autoincrement())
+  token             String
+  userWalletAddress    String        
+  video_type        Int
+  video_content     String
+  sub_content       String[]
+  start_date        String
+  start_time        String
+  timezone          String
+  live_duration     Int
+  biddingDurationId Int
+  bidding_duration  BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
+  reminders         Reminder[]
+  assets            Asset[]
+  groups            Group[]
+  wallet            Wallet[]
+  status            AuctionStatus
+  userId            Int
+  user              User @relation(fields: [userId], references: [id]) 
+  mediaUrl          String?
+  mediaType         String?
+  isLive            Boolean       @default(false)
+}
+
 model Asset {
   id            Int      @id @default(autoincrement())
   title         String
@@ -107,31 +133,6 @@ model Wallet {
   auction    Auction @relation(fields: [auctionId], references: [id], map: "Wallet_Auction_fkey")
 }
 
-model Auction {
-  id                Int             @id @default(autoincrement())
-  token             String
-  userWalletAddress    String        
-  video_type        Int
-  video_content     String
-  sub_content       String[]
-  start_date        String
-  start_time        String
-  timezone          String
-  live_duration     Int
-  biddingDurationId Int
-  bidding_duration  BiddingDuration @relation(fields: [biddingDurationId], references: [id], map: "Auction_BiddingDuration_fkey")
-  reminders         Reminder[]
-  assets            Asset[]
-  groups            Group[]
-  wallet            Wallet[]
-  status            AuctionStatus
-  userId            Int
-  user              User @relation(fields: [userId], references: [id]) 
-  mediaUrl          String?
-  mediaType         String?
-  isLive            Boolean       @default(false)
-}
-
 model Reminder {
   id        Int     @id @default(autoincrement())
   time      Int
@@ -158,21 +159,181 @@ model Stream {
   createdAt    DateTime    @default(now())
 }
 
-enum AuctionStatus {
-  PENDING
-  ACTIVE
-  COMPLETED
-  CANCELED
+
+// model NFT {
+//   id           String @id  @default(cuid())
+//   tokenId      String @unique 
+//   creatorId    String @unique
+//   title        String
+//   description  String
+//   artworkUri   String?
+//   videoUri     String?
+//   audioUri     String?
+//   attributes   Attribute?
+//   royalties    String?
+//   license      String?
+//   metadataUri  String
+//   unlockable_content String?
+//   provenance   String?
+//   asset        Asset[]
+//   nftAuction   NFTAuction[]
+//   assetId      String?
+//   createdAt    DateTime @default(now())
+//   updatedAt    DateTime @updatedAt
+// }
+
+// model Attribute {
+//   id                   Int    @id @default(autoincrement())
+//   nftId                String @unique
+//   nft                  NFT    @relation(fields: [nftId], references: [id])
+//   creator              String
+//   genre                String
+//   mood_theme           String?
+//   key                  String?
+//   bpm                  Int?
+//   date_created         DateTime @default(now())
+//   session_details      String?
+//   collaborators        Collaborator[]
+//   limited_edition      Boolean?
+// }
+
+// model Collaborator {
+//   id                   Int   @id @default(autoincrement())
+//   name                 String
+//   role                 String?
+//   attribute            Attribute? @relation(fields: [attrId], references: [id])
+//   attrId               Int?
+// }
+
+model NFT {
+  id              String       @id @default(cuid())
+  nFTAuctionId    String?      @unique 
+  nftAuction      NFTAuction?  @relation(fields: [nFTAuctionId], references: [id])
+  title           String
+  description     String
+  associatedArtwork String?
+  assets          NFTAsset[]
+  additionalMetadata        AdditionalMetadata?
+  additionalMetadataId      String?
+  status          NFTStatus    @default(DRAFT)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 }
 
-model AuctionNFT {
-  id              Int @id @default(autoincrement())
-  auctionId       Int @unique
-  minBid          String?
-  endTime         String?
-  metadataURI     String?
-  highestBidder   String?
-  highestBid      String?
-  bidderNum       Int
-  status          AuctionStatus
+model NFTAsset {
+  id              String    @id @default(cuid())
+  nftId           String?
+  nft             NFT?       @relation(fields: [nftId], references: [id])
+  type            String    // 'audio', 'video', 'copyright', 'other'
+  title           String
+  url             String?
+  exclusivity     String?
+  transferType    String?
+  duration        String?
+  geography       String?
+  transferrability String?
+  license         String?
+  copyright       String?
+  royaltyId       String?       @unique
+  nFTRoyalty      NFTRoyalty?   @relation(fields: [royaltyId], references: [id])
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model NFTRoyalty {
+  id              String    @id @default(cuid())
+  creator         String    // Percentage as string e.g., "20%"
+  inception       String    // Percentage as string e.g., "3%"
+  nftAsset        NFTAsset?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model AdditionalMetadata {
+  id              String    @id @default(cuid())
+  nftId           String    @unique
+  nft             NFT       @relation(fields: [nftId], references: [id])
+  videoType       Int
+  contentType     String
+  subContent      String[]
+  wallets         NFTWallet[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model NFTWallet {
+  id              String       @id @default(cuid())
+  additionalMetadataId      String
+  additionalMetadata        AdditionalMetadata  @relation(fields: [additionalMetadataId], references: [id])
+  address         String
+  percentage      String       // Stored as string to maintain exact precision
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model NFTAuction {
+  id              String       @id @default(cuid())
+  nft             NFT?
+  tokenId         String        @unique
+  minBid          String        // Required minimum bid (in ETH)
+  currentBid      String?       // Current highest bid amount
+  startTime       DateTime?     // When the auction starts
+  endTime         DateTime      // When the auction ends
+  metadataURI     String?       // IPFS or other URI for NFT metadata
+  mediaUrl        String?       // URL for the NFT media (image/video)
+  mediaType       String?       // Type of media (image/video)
+
+  highestBidder   String?       // Address of highest bidder
+  highestBid      String?       // Highest bid amount
+  bidderNum       Int           @default(0)  // Number of unique bidders
+  totalBids       Int           @default(0)  // Total number of bids placed
+
+  winner          String?       // Address of auction winner
+  winningBid      String?       // Final winning bid amount
+
+  status          AuctionStatus @default(PENDING)
+  isActive        Boolean       @default(true)
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  startedAt       DateTime?     // When auction actually started
+  endedAt         DateTime?     // When auction actually ended
+
+  bids            Bid[]        // Relationship to bid history
+}
+
+model Bid {
+  id          Int         @id @default(autoincrement())
+  nFTAuction  NFTAuction  @relation(fields: [nFTAuctionId], references: [id])
+  nFTAuctionId    String  // Foreign key to AuctionNFT
+  bidder      String     // Address of the bidder
+  amount      String     // Bid amount in ETH
+  timestamp   DateTime   @default(now())
+  txHash      String?    // Transaction hash from blockchain
+  status      BidStatus  @default(PLACED)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+enum AuctionStatus {
+  PENDING    // Auction created but not started
+  ACTIVE     // Auction is live and accepting bids
+  ENDED      // Auction has ended
+  CANCELLED  // Auction was cancelled
+}
+
+enum BidStatus {
+  PLACED      // Bid has been placed
+  OUTBID      // Bid has been outbid by another user
+  WINNING     // Currently the highest bid
+  WON         // Won the auction
+  REFUNDED    // Bid was refunded (for outbid bids)
+}
+
+enum NFTStatus {
+  DRAFT
+  MINTED
+  LISTED
+  SOLD
+  TRANSFERRED
 }
