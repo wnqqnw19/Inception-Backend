@@ -482,17 +482,37 @@ export const getDataForUpcomingController = async (
   res: Response
 ) => {
   try {
-    const { token } = req.body;
+    const { token, userId } = req.body;
 
     if (!token) {
       res.status(400).json({ error: "Token is required" });
+      return;
     }
+
+    const parseUserId = parseInt(userId, 10);
+    if (isNaN(parseUserId)) {
+      res.status(400).json({ error: "Invalid user Id" });
+      return;
+    }
+
+    const summary_info = await prisma.auctionGroupAssetSummary.findMany({
+      where: {
+        userId: parseUserId,
+      },
+      orderBy: {
+        createdAt: 'desc'
+      },
+      take: 1,
+      select: {
+        auctionId: true,
+      }
+    })
+
+    const latestAuctionId = parseInt(summary_info[0].auctionId, 10);
 
     const assets = await prisma.asset.findMany({
       where: {
-        auction: {
-          token,
-        },
+        auctionId: latestAuctionId,
       },
       include: {
         group: {
