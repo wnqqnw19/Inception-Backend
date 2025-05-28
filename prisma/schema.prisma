@@ -80,9 +80,6 @@ model AuctionGroupAssetSummary {
   assetCount  Int         
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
-
-  // auction     NFTAuction   @relation(fields: [auctionId], references: [id])
-  // user        User         @relation(fields: [userId], references: [id])
 }
 
 model Auction {
