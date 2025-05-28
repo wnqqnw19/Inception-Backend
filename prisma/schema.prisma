@@ -32,6 +32,8 @@ model User {
   socialsId     Int?
   socials       Socials? @relation(fields: [socialsId], references: [id], map: "User_Socials_fkey")
   auctions      Auction[]
+  nftAuctions   NFTAuction[]
+  // summaries     AuctionGroupAssetSummary[]
   isRegistered  Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -70,6 +72,18 @@ model UserListItem {
   createdAt   DateTime @default(now())
 }
 
+model AuctionGroupAssetSummary {
+  id          Int          @id @default(autoincrement())
+  auctionId   String      
+  userId      Int          
+  groupId     Int          
+  assetCount  Int         
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // auction     NFTAuction   @relation(fields: [auctionId], references: [id])
+  // user        User         @relation(fields: [userId], references: [id])
+}
 
 model Auction {
   id                Int             @id @default(autoincrement())
@@ -109,6 +123,7 @@ model Asset {
   group         Group?   @relation(fields: [groupId], references: [id], map: "Asset_Group_fkey")
   auctionId     Int
   auction       Auction? @relation(fields: [auctionId], references: [id], map: "Asset_Auction_fkey")
+  createdAt     DateTime @default(now())
 }
 
 model Group {
@@ -277,6 +292,7 @@ model NFTAuction {
   tokenId         String        @unique
   minBid          String        // Required minimum bid (in ETH)
   currentBid      String?       // Current highest bid amount
+  paymentToken    String?       // Payment token for the auction
   startTime       DateTime?     // When the auction starts
   endTime         DateTime      // When the auction ends
   metadataURI     String?       // IPFS or other URI for NFT metadata
@@ -298,8 +314,10 @@ model NFTAuction {
   updatedAt       DateTime      @updatedAt
   startedAt       DateTime?     // When auction actually started
   endedAt         DateTime?     // When auction actually ended
-
+  userId          Int?
+  user            User?         @relation(fields: [userId], references: [id])
   bids            Bid[]        // Relationship to bid history
+  // summaries       AuctionGroupAssetSummary[]
 }
 
 model Bid {

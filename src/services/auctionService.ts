@@ -1,14 +1,5 @@
 import { prisma } from "../lib/prisma";
-import { ethers } from "ethers";
-import { AuctionStatus } from "@prisma/client";
-
-const provider = new ethers.JsonRpcProvider(process.env.BLOCKCHAIN_RPC_URL);
-const privateKey = process.env.PRIVATE_KEY || "";
-const wallet = new ethers.Wallet(privateKey, provider);
-
-const contractABI = require("../utils/contractABI.json");
-const contractAddress = process.env.CONTRACT_ADDRESS || "";
-const contract = new ethers.Contract(contractAddress, contractABI, wallet);
+import { AuctionStatus, NFTStatus } from "@prisma/client";
 
 let bidderNum = 0;
 
@@ -46,36 +37,13 @@ export class AuctionService {
    * @returns The newly created auction.
    */
   static async createAuction(data: any) {
-    // // First create or update the NFT
-    // const nft = await prisma.nFT.upsert({
-    //   where: {
-    //     tokenId: data.tokenId.toString()
-    //   },
-    //   update: {},
-    //   create: {
-    //     tokenId: data.tokenId.toString(),
-    //     creatorId: data.creatorId || data.tokenId.toString(),
-    //     title: "",
-    //     description: "",
-    //   }
-    // });
-
-    // // Generate a unique auction token ID
-    // const uniqueTokenId = `${data.tokenId}-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
-
-    // // Check if an auction with this NFT already exists
-    // const existingAuction = await prisma.nFTAuction.findFirst({
-    //   where: {
-    //     nftId: nft.id,
-    //     status: {
-    //       in: [AuctionStatus.PENDING, AuctionStatus.ACTIVE]
-    //     }
-    //   }
-    // });
-
-    // if (existingAuction) {
-    //   throw new Error(`An active auction already exists for NFT ${nft.id}`);
-    // }
+    const { paymentTokenUnit } = data
+    let payment_token = "";
+    if (paymentTokenUnit === 0) {
+      payment_token = "ETH";
+    } else if (paymentTokenUnit === 1) {
+      payment_token = "USDT";
+    }
 
     const nFTAuction = await prisma.nFTAuction.create({
       data: {
@@ -84,8 +52,9 @@ export class AuctionService {
         currentBid: data.minBid,
         endTime: data.endTime,
         metadataURI: data.metadataURI,
+        paymentToken: payment_token,
         status: AuctionStatus.ACTIVE,
-        isActive: true
+        isActive: true,
       },
     });
     // Create the auction with the unique token ID
@@ -118,32 +87,39 @@ export class AuctionService {
           },
         });
         console.log("updateAuction highestBidder:", updatedAuction.highestBidder);
-        console.log("data highestBidder:", data.highestBidder);
+        console.log("updated auction Id:", updatedAuction.id);
+        const bid = await prisma.bid.findFirst({
+          where: { nFTAuctionId: updatedAuction.id },
+          select: {
+            bidder: true
+          }
+        })
 
-        if (updatedAuction.highestBidder === data.highestBidder) {
-          console.log("update bid record");
-          await prisma.bid.updateMany({
-            where: {
-              nFTAuctionId: updatedAuction.id,
-              bidder: data.highestBidder
-            },
-            data: {
-              amount: data.highestBid,
-            },
-          })
-        } else {
-          // create new bid record
-          console.log("create new bid record");
+        if (!bid) {
+          console.log("No existing bid found, creating new bid record");
           await prisma.bid.create({
             data: {
               nFTAuctionId: updatedAuction.id,
               bidder: data.highestBidder,
-              amount: data.highestBid,
-              status: 'WINNING',
-              txHash: data.txHash,
-            },
+              amount: data.highestBid
+            }
           });
+        } else {
+          console.log("bidder:", bid.bidder);
+          if (updatedAuction.highestBidder === bid.bidder) {
+            console.log("update bid record");
+            await prisma.bid.updateMany({
+              where: {
+                nFTAuctionId: updatedAuction.id,
+                bidder: data.highestBidder
+              },
+              data: {
+                amount: data.highestBid,
+              },
+            })
+          }
         }
+
         // update previous winning bid to OUTBID status if it exists
         if (updatedAuction.highestBidder !== data.highestBidder) {
           await prisma.bid.updateMany({
@@ -170,9 +146,39 @@ export class AuctionService {
     }
   }
 
+  static async updateEndAuctionStatus(tokenId: string) {
+    try {
+      const updatedAuction = await prisma.nFTAuction.update({
+        where: { tokenId: tokenId },
+        data: {
+          isActive: false,
+          status: AuctionStatus.ENDED
+        }
+      });
+
+      const updatedNFT = await prisma.nFT.update({
+        where: { nFTAuctionId: updatedAuction.id },
+        data: {
+          status: NFTStatus.SOLD
+        }
+      });
+
+      // Optional: Add logging
+      console.log(`Auction ${tokenId} ended. Auction status updated, NFT marked as SOLD.`);
+
+      return {
+        auction: updatedAuction,
+        nft: updatedNFT
+      };
+    } catch (error) {
+      console.error("Error updating end auction status:", error);
+      throw error;
+    }
+  }
+
   static async endAuction(data: any) {
     try {
-      const { auctionId, finalMetadataURI } = data;
+      const { auctionId, finalMetadataURI, paymentToken } = data;
 
       // 1. Validate the auction state
       const auction = await prisma.nFTAuction.findUnique({
@@ -201,7 +207,7 @@ export class AuctionService {
       const updatedAuction = await prisma.$transaction(async (prisma) => {
         // Update auction status
         const updatedAuction = await prisma.nFTAuction.update({
-          where: { tokenId: auctionId },
+          where: { tokenId: auctionId.toString() },
           data: {
             status: AuctionStatus.ENDED,
             endedAt: new Date(),

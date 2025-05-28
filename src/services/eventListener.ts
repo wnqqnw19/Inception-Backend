@@ -28,8 +28,9 @@ async function checkEvents(fromBlock: number) {
     const auctionEvents = await contract.queryFilter(auctionFilter, fromBlock, toBlock);
     for (const event of auctionEvents) {
       if (!('args' in event)) continue; // Skip if event doesn't have args
-      const { auctionId, minBid, endTime, metadataURI } = event.args;
+      const { auctionId, minBid, endTime, metadataURI, paymentToken} = event.args;
       const endTimeDate = new Date(parseInt(endTime.toString()) * 1000);
+      const paymentTokenUnit = Number(paymentToken.toString());
 
       try {
         const auctionData = {
@@ -37,9 +38,12 @@ async function checkEvents(fromBlock: number) {
           minBid: minBid.toString(),
           endTime: endTimeDate,
           metadataURI,
+          paymentTokenUnit,
           isActive: true,
         };
         
+        console.log("AuctionCreateData is eventListener:", {auctionData})
+
         await AuctionService.createAuction(auctionData);
         
         // Emit websocket event
@@ -59,7 +63,7 @@ async function checkEvents(fromBlock: number) {
     for (const event of bidEvents) {
       if (!('args' in event)) continue; // Skip if event doesn't have args
       console.log("Event args:", event.args);
-      const { auctionId, bidder, amount } = event.args;
+      const { auctionId, bidder, amount, paymentToken } = event.args;
       console.log("highest bid amount:", amount);
 
       try {
@@ -67,6 +71,7 @@ async function checkEvents(fromBlock: number) {
           auctionId: auctionId.toString(),
           highestBid: amount.toString(),
           highestBidder: bidder,
+          paymentToken: paymentToken.toString()
         };
         
         console.log("BidData is eventListener:", {bidData})
@@ -87,15 +92,18 @@ async function checkEvents(fromBlock: number) {
     const endEvents = await contract.queryFilter(endFilter, fromBlock, toBlock);
     for (const event of endEvents) {
       if (!('args' in event)) continue; // Skip if event doesn't have args
-      const { auctionId, winner, amount, finalMetadataURI } = event.args;
+      const { auctionId, winner, amount, finalMetadataURI, paymentToken } = event.args;
       try {
         const endData = {
           auctionId: Number(auctionId),
           winner,
           winningBidId: amount.toString(),
           finalMetadataURI,
+          paymentToken: paymentToken.toString(),
           isActive: false,
         };
+
+        console.log("EndData is eventListener:", {endData})
         
         await AuctionService.endAuction(endData);
         

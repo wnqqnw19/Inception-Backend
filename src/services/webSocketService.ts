@@ -19,8 +19,6 @@ export interface BlockchainEventData {
 const initializeWebSocket = (server: http.Server) => {
   io = new Server(server);
 
-  console.log("----- initial websocket -----");
-
   io.on("connection", (socket) => {
     socket.on("createdRoom", (roomName: string) => {
       socket.join(roomName);
@@ -46,7 +44,7 @@ const initializeWebSocket = (server: http.Server) => {
     });
 
     socket.on('toggleChat', ({ auctionId, isNotAllowChat }) => {
-      console.log("toggle chat");
+      console.log("--------toggle chat-------");
       chatVisibilityState[auctionId] = isNotAllowChat;
 
       io?.emit('chatVisibilityChanged', {

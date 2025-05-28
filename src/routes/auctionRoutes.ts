@@ -4,7 +4,6 @@ import {
   createAuctionController,
   // endAuctionController,
   getAssetsForAuctionController,
-  getAssetsForSummaryController,
   // getAuctionDetailsController,
   getDataForUpcomingController,
   // getStartDateOfAuctionController,
@@ -23,6 +22,11 @@ import {
   getAuctionResultsController,
   getAuctionWinnerController,
   saveLiveVideoIpfsUrlController,
+  getAuctionBidderStatusController,
+  updateEndAuctionStatusController,
+  checkAuctionExistsController,
+  checkCreatorAuctionStatusController,
+  getAssetsForSummaryController,
 } from "../controllers/auctionController";
 import path from "path";
 import fs from 'fs'
@@ -66,15 +70,20 @@ router.post(
 router.get("/getNFTsForBidder", getNFTsForBidderController);
 router.get("/getNFTsForCreator", getNFTsForCreatorController);
 
+router.get("/checkAuctionExists", checkAuctionExistsController)
+router.get("/checkCreatorAuctionStatus", checkCreatorAuctionStatusController)
+
 router.get("/getAllAuctionNFTs", getAllAuctionNFTsController);
 router.get("/NftTokenId/:auctionId", getAuctionNFTByIdController);
+router.get("/getAuctionBidderStatus/:auctionId", getAuctionBidderStatusController);
+
+router.post("/updateEndAuctionStatus", updateEndAuctionStatusController);
+// router.post("/saveAuctionSummary", saveAuctionSummaryController);
 router.post("/saveNFTForAuction", saveNFTForAuctionController);
 router.post("/saveLiveVideoIpfsUrl", saveLiveVideoIpfsUrlController);
 
 router.get("/getAuctionResults", getAuctionResultsController)
 router.post("/getAuctionWinner/", getAuctionWinnerController)
-
-
 
 // router.post("/placeBid", placeBidController);
 // router.post("/endAuction", endAuctionController);
